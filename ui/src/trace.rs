@@ -22,8 +22,6 @@ use crate::tauri::{NoArgs, invoke, listen};
 /// Backend events: the menu's Trace… item, and a trace starting or ending.
 const OPEN_TRACE: &str = "open-trace";
 const TRACE_CHANGED: &str = "trace-changed";
-/// How often the running trace's status is re-read.
-pub(crate) const STATUS_EVERY: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// `2026-10-11-1405` in local time.
 pub(crate) fn stamp_now() -> String {

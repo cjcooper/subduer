@@ -51,7 +51,7 @@
   const emit = (name, payload) => (listeners[name] || []).forEach((cb) => cb({ payload }));
   window.__TAURI__ = {
     core: { invoke: async (cmd, args) => {
-      if (!['set_app_theme', 'set_unsaved', 'list_forwards', 'stop_watch', 'watch_resources', 'set_transparency', 'system_accent'].includes(cmd)) calls.push(cmd);
+      if (!['set_app_theme', 'set_unsaved', 'list_forwards', 'stop_watch', 'watch_resources', 'set_transparency', 'system_accent', 'festive', 'power_state', 'set_window_shown'].includes(cmd)) calls.push(cmd);
       if (cmd === 'list_contexts') return { contexts, current: params.get('here') || 'acme-uat' };
       if (cmd === 'managed_contexts') return { contexts: list, files, current: 'acme-uat' };
       if (cmd === 'contexts_in_use_elsewhere') return params.get('elsewhere') ? [params.get('elsewhere')] : [];

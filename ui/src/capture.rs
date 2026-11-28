@@ -204,7 +204,7 @@ pub fn CaptureApp(label: String) -> impl IntoView {
     // This window has no Store: its own copy of the saved sorts.
     let sorts = crate::sort::Sorts::load();
     let now = RwSignal::new(js_sys::Date::now() / 1000.0);
-    set_interval(move || now.set(js_sys::Date::now() / 1000.0), std::time::Duration::from_millis(500));
+    crate::power::every(|| crate::logic::power::CAPTURE_CLOCK, move || now.set(js_sys::Date::now() / 1000.0));
     {
         let label = label.clone();
         spawn_local(async move {

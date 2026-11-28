@@ -428,6 +428,15 @@ SCENARIOS = [
     S("settings/outside-click-closes", "settingsstub.js", "open=1&click=outside", has=["dialog=closed"]),
     S("settings/inside-click-stays", "settingsstub.js", "open=1&click=inside", has=["dialog=open"]),
     S("settings/no-auto", "settingsstub.js", "open=1&noauto=1", has=["buttons=Light*|Dark"], lacks=["Auto"]),
+    # Settings › Refresh: defaults, a change saved, a saved value shown, a bad saved value replaced by its default.
+    S("settings/refresh-defaults", "settingsstub.js", "open=1",
+      has=["Refresh", "In front", "In background", "Connection check", "Cluster overview", "menus=10,60,30,120,15,120,2", "refresh=null"]),
+    S("settings/refresh-change", "settingsstub.js", "refresh=Connection check, in front:30",
+      has=['"connection":{"front":30.0,"back":60.0}', "menus=30,60,"]),
+    S("settings/refresh-off", "settingsstub.js", "refresh=Details, in background:off", has=['"details":{"front":15.0,"back":null}', "menus=10,60,30,120,15,off,2"]),
+    S("settings/refresh-battery", "settingsstub.js", "refresh=battery:4", has=['"battery_factor":4', "menus=10,60,30,120,15,120,4"]),
+    S("settings/refresh-saved", "settingsstub.js", 'open=1&saved={"overview":{"front":300,"back":null},"battery_factor":7}',
+      has=["menus=10,60,300,off,15,120,2"]),
     # ---- File › Manage Clusters… (clusterstub.js) ----
     S("manage/lists", "clusterstub.js", "manage=1",
       has=["Manage Clusters", "rows=acme-uat|gke_acme_us-central1_web|shop-prod|aks-apps", "menu=acme-uat|gke_acme_us-central1_web|shop-prod|aks-apps", "kubectl current", "this window",

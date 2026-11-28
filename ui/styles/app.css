@@ -193,6 +193,10 @@ button, input, select { font: inherit; color: inherit; }
 @keyframes festive-twinkle { from { opacity: 0.65; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { :root[data-festive] .topbar::after { animation: none; } }
 .field { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.refresh-grid { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 6px 12px; }
+.refresh-grid select { padding: 3px 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+.refresh-battery { margin-top: 10px; flex-wrap: wrap; }
+.refresh-battery select { min-width: 0; }
 .field select {
   min-width: 180px; max-width: 320px; padding: 4px 6px;
   background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
@@ -861,6 +865,10 @@ button.link:hover { text-decoration: underline; }
 .trace-modal h2 .rec-dot { margin-right: 8px; vertical-align: middle; }
 @keyframes rec-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+/* `data-inactive` on the root: the window isn't focused or can't be seen.
+   Endless animations keep the window redrawing, so they wait meanwhile. */
+:root[data-inactive] .rec-dot,
+:root[data-inactive][data-festive] .topbar::after { animation-play-state: paused; }
 .trace-warn { flex-shrink: 0; }
 .trace-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
 .trace-level {

@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -29,14 +28,6 @@ const OPEN_MANAGE_CLUSTERS: &str = "open-manage-clusters";
 /// Backend event: closing the window or quitting was held for unsaved edits.
 const UNSAVED_CLOSE: &str = "unsaved-close";
 
-/// How often a connected context is checked, so a dropped VPN is noticed
-/// even when nothing else is failing (a watch on a dead connection just waits).
-/// [`logic::MAX_PROBE_FAILURES`] failures in a row count as disconnected.
-const PROBE_EVERY: Duration = Duration::from_secs(10);
-
-/// Seconds between background refreshes of the selected pod's details.
-const POD_REFRESH: Duration = Duration::from_secs(15);
-
 /// App-wide reactive state. Every field is a `Copy` signal handle.
 #[derive(Clone, Copy)]
 pub(crate) struct Store {
@@ -54,6 +45,10 @@ pub(crate) struct Store {
     /// in flight.
     pub(crate) probe_failures: RwSignal<u32>,
     pub(crate) probing: RwSignal<bool>,
+    /// Just woke from sleep: failed connection checks don't count until
+    /// then (ms), and the watch restarts once a check answers.
+    pub(crate) wake_grace_until: RwSignal<f64>,
+    pub(crate) restart_after_probe: RwSignal<bool>,
     /// Bumped by Retry to restart a watch that gave up.
     pub(crate) watch_retry: RwSignal<u32>,
     /// Cluster page refreshes that failed in a row; polling stops at
@@ -217,6 +212,8 @@ impl Store {
             generation: RwSignal::new(0),
             probe_failures: RwSignal::new(0),
             probing: RwSignal::new(false),
+            wake_grace_until: RwSignal::new(0.0),
+            restart_after_probe: RwSignal::new(false),
             watch_retry: RwSignal::new(0),
             overview_failures: RwSignal::new(0),
             error: RwSignal::new(None),
@@ -415,7 +412,15 @@ impl Store {
             }
             self.probing.set(false);
             match check {
-                Ok(()) => self.probe_failures.set(0),
+                Ok(()) => {
+                    self.probe_failures.set(0);
+                    // Connections open before sleep may be dead: start afresh.
+                    if self.restart_after_probe.get_untracked() {
+                        self.restart_after_probe.set(false);
+                        self.watch_retry.update(|n| *n += 1);
+                    }
+                }
+                Err(_) if !crate::logic::power::counts_failure(js_sys::Date::now(), self.wake_grace_until.get_untracked()) => {}
                 Err(e) => {
                     self.probe_failures.update(|n| *n += 1);
                     if logic::probe_gives_up(self.probe_failures.get_untracked(), self.cluster.with_untracked(Option::is_some)) {
@@ -424,6 +429,18 @@ impl Store {
                 }
             }
         });
+    }
+
+    /// The computer woke from sleep: check the connection now (the network
+    /// may still be coming back, so failures don't count for a moment), and
+    /// restart the watch once it answers.
+    pub(crate) fn woke(self) {
+        if self.cluster.with_untracked(Option::is_none) {
+            return;
+        }
+        self.wake_grace_until.set(js_sys::Date::now() + crate::logic::power::WAKE_GRACE_MS);
+        self.restart_after_probe.set(true);
+        self.probe();
     }
 
     /// The kubeconfig has no contexts left (the backend closed the other
@@ -547,17 +564,24 @@ pub fn App() -> impl IntoView {
         }
     });
 
-    set_interval(move || store.now.set(js_sys::Date::now()), Duration::from_secs(5));
-    set_interval(move || store.probe(), PROBE_EVERY);
+    crate::power::every(|| crate::logic::power::CLOCK, move || store.now.set(js_sys::Date::now()));
+    // The connection is checked so a dropped VPN is noticed even when nothing
+    // else is failing (a watch on a dead connection just waits).
+    // [`logic::MAX_PROBE_FAILURES`] failures in a row count as disconnected.
+    crate::power::every(|| crate::power::prefs().connection, move || store.probe());
     // The trace indicator's last pull, gaps and sampled pods.
-    set_interval(
+    crate::power::every(
+        || crate::logic::power::TRACE_STATUS,
         move || {
             if store.trace.with_untracked(Option::is_some) {
                 crate::trace::refresh(store);
             }
         },
-        crate::trace::STATUS_EVERY,
     );
+    // After sleep: check the connection now, and restart the watch once it answers.
+    spawn_local(async move {
+        crate::tauri::listen::<()>(subduer_types::power_events::WOKE, move |()| store.woke()).await;
+    });
     // Title bars and native controls follow the Appearance setting too.
     Effect::new(move |_| {
         #[derive(Serialize)]
@@ -602,7 +626,8 @@ pub fn App() -> impl IntoView {
         unsaved
     });
     crate::overview::start_refresh(store);
-    set_interval(
+    crate::power::every(
+        || crate::power::prefs().details,
         move || {
             if logic::refreshes_details(
                 store.cluster.with_untracked(Option::is_some),
@@ -613,7 +638,6 @@ pub fn App() -> impl IntoView {
                 crate::pod_detail::load(store, true);
             }
         },
-        POD_REFRESH,
     );
 
     // (Re)start the watch whenever the cluster, kind or namespace changes.
@@ -1362,11 +1386,83 @@ fn SettingsDialog(store: Store) -> impl IntoView {
                             <p class="muted small settings-note">"Lets the desktop show through the sidebar and top bar."</p>
                         })}
                     </fieldset>
+                    <RefreshSettings />
                     <div class="modal-actions">
                         <button class="primary" on:click=move |_| close()>"Done"</button>
                     </div>
             </Modal>
         })
+    }
+}
+
+/// Settings › Refresh: how often each background refresh runs with the
+/// window in front and behind other windows, and how much slower on battery.
+/// Changes apply straight away, in every window.
+#[component]
+fn RefreshSettings() -> impl IntoView {
+    use crate::logic::power::{self as p, Intervals};
+    use crate::power::{RefreshPrefs, prefs, save_prefs};
+    type Field = fn(&mut RefreshPrefs) -> &mut Intervals;
+    let row = |label: &'static str, field: Field| {
+        let get = move || {
+            let mut current = prefs();
+            *field(&mut current)
+        };
+        let set = move |change: &dyn Fn(&mut Intervals)| {
+            let mut next = prefs();
+            change(field(&mut next));
+            save_prefs(next);
+        };
+        view! {
+            <span>{label}</span>
+            <select aria-label=format!("{label}, in front") on:change=move |ev| {
+                if let Some(secs) = p::choice_from(&event_target_value(&ev)) {
+                    set(&|i| i.front = secs);
+                }
+            }>
+                {p::FRONT_CHOICES.map(|c| view! {
+                    <option value=p::choice_value(Some(c)) selected=move || get().front == c>{p::choice_text(Some(c))}</option>
+                }).collect_view()}
+            </select>
+            <select aria-label=format!("{label}, in background") on:change=move |ev| {
+                let back = p::choice_from(&event_target_value(&ev));
+                set(&|i| i.back = back);
+            }>
+                {p::BACK_CHOICES.map(|c| view! {
+                    <option value=p::choice_value(c) selected=move || get().back == c>{p::choice_text(c)}</option>
+                }).collect_view()}
+            </select>
+        }
+    };
+    let battery = move |ev| {
+        if let Ok(factor) = event_target_value(&ev).parse() {
+            save_prefs(RefreshPrefs { battery_factor: factor, ..prefs() });
+        }
+    };
+    view! {
+        <fieldset class="settings-group">
+            <legend>"Refresh"</legend>
+            <div class="refresh-grid">
+                <span></span>
+                <span class="muted small">"In front"</span>
+                <span class="muted small">"In background"</span>
+                {row("Connection check", |r| &mut r.connection)}
+                {row("Cluster overview", |r| &mut r.overview)}
+                {row("Details", |r| &mut r.details)}
+            </div>
+            <label class="field refresh-battery">
+                "On battery or in Low Power Mode, background windows refresh"
+                <select on:change=battery>
+                    {p::BATTERY_CHOICES.map(|f| view! {
+                        <option value=f.to_string() selected=move || prefs().battery_factor == f>{p::battery_text(f)}</option>
+                    }).collect_view()}
+                </select>
+            </label>
+            <p class="muted small settings-note">
+                "Hidden and minimised windows don't refresh or receive updates, and catch up when shown. "
+                "A slower connection check takes longer to notice a dropped VPN."
+            </p>
+        </fieldset>
     }
 }
 

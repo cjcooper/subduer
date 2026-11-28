@@ -17,9 +17,9 @@ use crate::types::{ClusterHistory, ContainerHistory, HistorySource, KindRef, Pod
 use crate::Result;
 
 pub const WINDOW_SECS: f64 = 3600.0;
-/// Matches the UI's refresh interval.
+/// Matches the UI's default Details refresh (Settings › Refresh).
 pub const STEP_SECS: f64 = 15.0;
-/// The Cluster page refreshes every 30 s; one point per refresh.
+/// The Cluster page refreshes every 30 s by default; one point per refresh.
 pub const CLUSTER_STEP_SECS: f64 = 30.0;
 /// cAdvisor series for real containers, de-duplicated (some setups scrape
 /// cAdvisor twice) by keeping one value per container.

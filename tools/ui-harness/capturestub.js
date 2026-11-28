@@ -29,7 +29,9 @@
   const emit = (u) => (listeners[session.event] || []).forEach((cb) => cb({ payload: u }));
   window.__TAURI__ = {
     core: { invoke: async (cmd) => {
-      if (cmd === 'system_accent') return null;
+      // Every window asks these at start; not part of the flow under test.
+      if (['system_accent', 'festive', 'set_window_shown'].includes(cmd)) return cmd === 'festive' ? false : null;
+      if (cmd === 'power_state') return { on_battery: false, low_power: false };
       sent.push(cmd);
       if (cmd === 'capture_session') return session;
       if (cmd === 'stop_capture') { emit(update('Stopping', { ...running, bytes: 4096, scan: scan(3) })); return null; }

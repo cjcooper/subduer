@@ -1,6 +1,5 @@
 //! The Cluster page: capacity, usage and health at a glance.
 
-use std::time::Duration;
 
 use leptos::prelude::*;
 use leptos::task::spawn_local;
@@ -13,24 +12,23 @@ use crate::logic::overview as logic;
 pub use crate::logic::overview::{fmt_bytes, fmt_cpu};
 use crate::tauri::{NoArgs, invoke};
 
-const REFRESH: Duration = Duration::from_secs(30);
-
 /// Fetches when a page that needs it opens or the cluster changes, then every
-/// 30s while one is open, until [`logic::MAX_FAILURES`] fetches in a row fail.
+/// Settings › Refresh › Cluster overview while one is open, until
+/// [`logic::MAX_FAILURES`] fetches in a row fail.
 pub fn start_refresh(store: Store) {
     Effect::new(move |_| {
         if store.needs_overview() && store.cluster.with(Option::is_some) {
             refresh(store, false);
         }
     });
-    set_interval(
+    crate::power::every(
+        || crate::power::prefs().overview,
         move || {
             let polling = logic::keep_polling(store.overview_failures.get_untracked());
             if polling && untrack(|| store.needs_overview() && store.cluster.with(Option::is_some)) {
                 refresh(store, true);
             }
         },
-        REFRESH,
     );
 }
 

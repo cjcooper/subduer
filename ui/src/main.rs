@@ -23,6 +23,7 @@ mod namespace;
 mod overview;
 mod pane;
 mod pod_detail;
+mod power;
 mod prefs;
 mod rightsize;
 mod sort;
@@ -44,6 +45,8 @@ fn main() {
     prefs::follow_accent();
     // …and, on macOS, a little holiday flair.
     prefs::follow_festive();
+    // …and refreshes only as much as can be seen.
+    power::follow_window();
     // The same page serves logs, edit, shell, capture and About windows: `?logs=`, `?edit=`, `?exec=`, `?capture=<label>`, `?about`.
     if about::from_url() {
         leptos::mount::mount_to_body(about::AboutApp);
