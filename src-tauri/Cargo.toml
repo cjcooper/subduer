@@ -26,6 +26,8 @@ percent-encoding = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tauri-plugin-dialog = "2"
 jiff = "0.2"
+# Kubeconfig changes, reported by the system instead of polled (kubeconfig_watch.rs).
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 
 # The system accent colour (accent.rs).
 [target.'cfg(target_os = "macos")'.dependencies]

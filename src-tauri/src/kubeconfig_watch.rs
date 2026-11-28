@@ -4,46 +4,111 @@
 //! current context (else the first), and when none are left all main
 //! windows but one close and that one offers Add Cluster.
 //!
-//! The files are checked every [`EVERY`]; a change is acted on only once it
-//! has settled (the same on the next check, and no `<file>.lock`), so a file
-//! another program is halfway through writing isn't read as "no contexts".
+//! The system says when something in the files' folders changes (FSEvents,
+//! inotify, ReadDirectoryChangesW), so nothing runs while they stay put.
+//! Where a folder can't be watched (it doesn't exist yet), the files are
+//! also checked every [`FALLBACK_EVERY`]. A change is acted on only once it
+//! has settled (the same on a check [`SETTLE_EVERY`] later, and no
+//! `<file>.lock`), so a file another program is halfway through writing
+//! isn't read as "no contexts".
 
+use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
+use notify::{RecursiveMode, Watcher};
 use subduer_core::types::{ContextRemoved, cluster_events};
 use subduer_core::{add_cluster, manage_clusters};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tokio::sync::mpsc;
 
 use crate::{AppState, MAIN_LABEL};
 
-const EVERY: Duration = Duration::from_secs(2);
+/// How soon a change is checked again to see that it has settled.
+const SETTLE_EVERY: Duration = Duration::from_secs(2);
+
+/// How often the files are checked when a folder couldn't be watched.
+const FALLBACK_EVERY: Duration = Duration::from_secs(10);
 
 /// Each file's modified time and size (`None` if missing), and whether its lock is held.
 type Signature = Vec<(PathBuf, Option<(SystemTime, u64)>, bool)>;
+
+fn lock_file(f: &std::path::Path) -> PathBuf {
+    PathBuf::from(format!("{}.lock", f.display()))
+}
 
 fn signature(files: &[PathBuf]) -> Signature {
     files
         .iter()
         .map(|f| {
             let meta = std::fs::metadata(f).ok().and_then(|m| Some((m.modified().ok()?, m.len())));
-            let locked = PathBuf::from(format!("{}.lock", f.display())).exists();
-            (f.clone(), meta, locked)
+            (f.clone(), meta, lock_file(f).exists())
         })
         .collect()
 }
 
 /// Watches kubectl's kubeconfig files until the app quits.
 pub fn run<R: Runtime>(app: AppHandle<R>) -> impl std::future::Future<Output = ()> + Send {
-    watch(app, || add_cluster::kubeconfig_files().unwrap_or_default(), EVERY)
+    watch(app, || add_cluster::kubeconfig_files().unwrap_or_default(), SETTLE_EVERY)
 }
 
-/// Checks `files` every `every`, acting on each change once it has settled.
-pub(crate) async fn watch<R: Runtime>(app: AppHandle<R>, files: impl Fn() -> Vec<PathBuf>, every: Duration) {
+/// Asks the system to report changes to `files` (or their locks), by
+/// watching their folders. `None` where a folder couldn't be watched, so
+/// the caller checks the files on a timer as well.
+fn watch_folders(files: &[PathBuf], changed: mpsc::UnboundedSender<()>) -> Option<notify::RecommendedWatcher> {
+    // Matched by name: the system may report the folder by another path
+    // (macOS: `/private/var` for `/var`).
+    let names: BTreeSet<OsString> = files
+        .iter()
+        .flat_map(|f| [f.file_name().map(OsString::from), lock_file(f).file_name().map(OsString::from)])
+        .flatten()
+        .collect();
+    let mut watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+        if let Ok(event) = event
+            && event.paths.iter().any(|p| p.file_name().is_some_and(|n| names.contains(n)))
+        {
+            let _ = changed.send(());
+        }
+    })
+    .map_err(|err| tracing::warn!(%err, "can't watch the kubeconfig; checking it on a timer"))
+    .ok()?;
+    let folders: BTreeSet<PathBuf> = files.iter().filter_map(|f| f.parent().map(PathBuf::from)).collect();
+    let mut all = !folders.is_empty();
+    for folder in folders {
+        if let Err(err) = watcher.watch(&folder, RecursiveMode::NonRecursive) {
+            tracing::info!(%err, folder = %folder.display(), "can't watch a kubeconfig folder; checking it on a timer");
+            all = false;
+        }
+    }
+    all.then_some(watcher)
+}
+
+/// Follows `files`, acting on each change once it has settled: checked
+/// again every `settle_every` until it has.
+pub(crate) async fn watch<R: Runtime>(app: AppHandle<R>, files: impl Fn() -> Vec<PathBuf>, settle_every: Duration) {
+    let (tx, mut changed) = mpsc::unbounded_channel();
+    // Dropping it stops the system's reports.
+    let watcher = watch_folders(&files(), tx);
+    let fallback = if watcher.is_some() { None } else { Some(FALLBACK_EVERY.max(settle_every)) };
     let mut seen = signature(&files());
     let mut pending = false;
     loop {
-        tokio::time::sleep(every).await;
+        if pending {
+            tokio::time::sleep(settle_every).await;
+        } else {
+            match fallback {
+                Some(every) => {
+                    let _ = tokio::time::timeout(every, changed.recv()).await;
+                }
+                None => {
+                    if changed.recv().await.is_none() {
+                        return;
+                    }
+                }
+            }
+        }
+        while changed.try_recv().is_ok() {}
         let now = signature(&files());
         if now != seen {
             seen = now;
