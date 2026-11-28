@@ -1048,6 +1048,13 @@ pub struct LogBatch {
     pub notices: Vec<String>,
 }
 
+impl LogBatch {
+    /// Nothing to send.
+    pub fn is_empty(&self) -> bool {
+        self.lines.is_empty() && self.notices.is_empty()
+    }
+}
+
 /// What the About window shows: the app, its license, and the licenses of
 /// everything it includes (`THIRD-PARTY-NOTICES.txt`, as generated).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

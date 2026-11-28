@@ -76,7 +76,8 @@ where
                 Some(Msg::Notice(n)) => batch.notices.push(n),
                 None => break,
             },
-            _ = ticker.tick() => flush(&mut batch, merged, &emit),
+            // Only while lines wait: an idle stream shouldn't wake the CPU.
+            _ = ticker.tick(), if !batch.is_empty() => flush(&mut batch, merged, &emit),
         }
     }
     batch.notices.push(if previous { "End of previous logs.".into() } else { "All streams ended.".into() });
@@ -85,7 +86,7 @@ where
 }
 
 fn flush<F: Fn(LogBatch)>(batch: &mut LogBatch, merged: bool, emit: &F) {
-    if batch.lines.is_empty() && batch.notices.is_empty() {
+    if batch.is_empty() {
         return;
     }
     let mut out = std::mem::take(batch);
