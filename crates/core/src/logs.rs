@@ -43,7 +43,10 @@ enum Msg {
 /// ends or the future is dropped. `previous` reads the last terminated
 /// container instead (useful after a crash). While the window isn't
 /// `shown`, lines are held (the newest [`HIDDEN_KEEP`]) and sent when it is.
-pub async fn stream<F>(client: Client, target: LogTarget, previous: bool, mut shown: Shown, emit: F) -> Result<()>
+/// `since` resumes a window that already has lines up to then (after sleep):
+/// everything logged from that second on (at most [`HIDDEN_KEEP`] lines per
+/// container) instead of the usual tail.
+pub async fn stream<F>(client: Client, target: LogTarget, previous: bool, since: Option<jiff::Timestamp>, mut shown: Shown, emit: F) -> Result<()>
 where
     F: Fn(LogBatch),
 {
@@ -60,7 +63,7 @@ where
     let mut tasks = Vec::new();
     for s in streams {
         let (pods, tx) = (pods.clone(), tx.clone());
-        tasks.push(tokio::spawn(async move { follow(pods, s, tail, previous, tx).await }));
+        tasks.push(tokio::spawn(async move { follow(pods, s, tail, previous, since, tx).await }));
     }
     drop(tx);
     // Abort the per-container tasks when this future is dropped.
@@ -140,16 +143,9 @@ impl Drop for AbortOnDrop {
     }
 }
 
-async fn follow(pods: Api<Pod>, s: Stream, tail: i64, previous: bool, tx: mpsc::UnboundedSender<Msg>) {
+async fn follow(pods: Api<Pod>, s: Stream, tail: i64, previous: bool, since: Option<jiff::Timestamp>, tx: mpsc::UnboundedSender<Msg>) {
     let name = s.label.clone().unwrap_or_else(|| s.container.clone());
-    let params = LogParams {
-        container: Some(s.container.clone()),
-        follow: !previous,
-        previous,
-        tail_lines: Some(tail),
-        timestamps: true,
-        ..LogParams::default()
-    };
+    let params = follow_params(&s.container, tail, previous, since);
     let reader = match pods.log_stream(&s.pod, &params).await {
         Ok(r) => r,
         Err(e) => {
@@ -248,6 +244,20 @@ fn label_selector(sel: &Value) -> Option<String> {
         });
     }
     (!parts.is_empty()).then(|| parts.join(","))
+}
+
+/// What to ask the kubelet for: the last `tail` lines, or, resuming, every
+/// line since `since` (the server rounds it down to the second), capped.
+fn follow_params(container: &str, tail: i64, previous: bool, since: Option<jiff::Timestamp>) -> LogParams {
+    LogParams {
+        container: Some(container.to_owned()),
+        follow: !previous,
+        previous,
+        tail_lines: Some(if since.is_some() { HIDDEN_KEEP as i64 } else { tail }),
+        since_time: since,
+        timestamps: true,
+        ..LogParams::default()
+    }
 }
 
 /// Splits the kubelet's `timestamps=true` prefix off a line.

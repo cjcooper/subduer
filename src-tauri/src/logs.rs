@@ -86,9 +86,11 @@ pub async fn open_logs<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>
 }
 
 /// Called by a logs window once it's listening: (re)starts its stream and
-/// says what it's showing. `previous` reads the last terminated container.
+/// says what it's showing. `previous` reads the last terminated container;
+/// `since` (RFC 3339, its newest line's time) resumes it after sleep.
 #[tauri::command]
-pub fn logs_start<R: Runtime>(window: WebviewWindow<R>, state: State<'_, AppState>, previous: bool) -> Result<LogSession, String> {
+pub fn logs_start<R: Runtime>(window: WebviewWindow<R>, state: State<'_, AppState>, previous: bool, since: Option<String>) -> Result<LogSession, String> {
+    let since = since.and_then(|s| s.parse::<jiff::Timestamp>().ok());
     let label = window.label().to_owned();
     let mut windows = state.logs.windows.lock().unwrap();
     let w = windows.get_mut(&label).ok_or("this logs window is no longer connected")?;
@@ -101,7 +103,7 @@ pub fn logs_start<R: Runtime>(window: WebviewWindow<R>, state: State<'_, AppStat
     let shown = state.power.shown(&label);
     w.task = Some(tauri::async_runtime::spawn(async move {
         let send = move |batch: LogBatch| crate::log_err(window.emit_to(window.label(), &emit_event, batch), "logs emit failed");
-        if let Err(e) = subduer_core::logs::stream(client, target, previous, shown, &send).await {
+        if let Err(e) = subduer_core::logs::stream(client, target, previous, since, shown, &send).await {
             send(LogBatch { lines: vec![], notices: vec![e.user_message()] });
         }
     }));

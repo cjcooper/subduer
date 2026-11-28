@@ -508,14 +508,14 @@ async fn logs_windows_open_once_per_target() {
     let labels: Vec<&String> = windows.keys().filter(|l| l.starts_with("logs-")).collect();
     assert_eq!(labels.len(), 1);
     let window = app.get_webview_window(labels[0]).unwrap();
-    let session = crate::logs::logs_start(window.clone(), app.state(), false).unwrap();
+    let session = crate::logs::logs_start(window.clone(), app.state(), false, None).unwrap();
     assert_eq!(session.title, "app · shop/api-1 · acme-uat · Logs");
     assert_eq!(session.event, *labels[0]);
     crate::logs::close_all(app.handle(), MAIN_LABEL);
 
     // A window the app doesn't know about isn't connected.
     let stray = WebviewWindowBuilder::new(&app, "logs-99", WebviewUrl::default()).build().unwrap();
-    assert!(crate::logs::logs_start(stray, app.state(), false).is_err());
+    assert!(crate::logs::logs_start(stray, app.state(), false, None).is_err());
     let none = self::app();
     assert!(crate::logs::open_logs(none.handle().clone(), none.state(), w(&none), target).await.is_err());
 }

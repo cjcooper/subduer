@@ -38,13 +38,16 @@ pub fn LogsApp(label: String) -> impl IntoView {
     let show_time = RwSignal::new(true);
     let previous = RwSignal::new(false);
     let scroller = NodeRef::<Div>::new();
+    // Resumed after sleep from this time: lines already held are dropped.
+    let resumed_from = StoredValue::new(None::<String>);
 
     let start = move || {
         lines.set(VecDeque::new());
         notices.set(vec![]);
         follow.set(true);
+        resumed_from.set_value(None);
         spawn_local(async move {
-            let result = invoke::<_, LogSession>("logs_start", &StartArgs { previous: previous.get_untracked() }).await;
+            let result = invoke::<_, LogSession>("logs_start", &StartArgs { previous: previous.get_untracked(), since: None }).await;
             // The target's filter applies when the window opens, not on every restart.
             if let Some(f) = logic::start_filter(&result, session.with_untracked(Option::is_some)) {
                 filter.set(f);
@@ -56,8 +59,12 @@ pub fn LogsApp(label: String) -> impl IntoView {
     // Listen before starting so the first batch isn't missed.
     spawn_local(async move {
         listen::<LogBatch>(&label, move |batch| {
-            if !batch.lines.is_empty() {
-                lines.update(|l| next_id.set_value(logic::push_lines(l, next_id.get_value(), batch.lines)));
+            let new = match resumed_from.get_value() {
+                Some(since) => lines.with_untracked(|l| logic::unseen(l, &since, batch.lines)),
+                None => batch.lines,
+            };
+            if !new.is_empty() {
+                lines.update(|l| next_id.set_value(logic::push_lines(l, next_id.get_value(), new)));
             }
             if !batch.notices.is_empty() {
                 notices.update(|n| logic::push_notices(n, batch.notices));
@@ -65,6 +72,23 @@ pub fn LogsApp(label: String) -> impl IntoView {
         })
         .await;
         start();
+        // After sleep the stream's connection may be dead: pick up from the
+        // newest line, keeping what's shown. (Previous logs don't follow.)
+        listen::<()>(subduer_types::power_events::WOKE, move |()| {
+            if previous.get_untracked() {
+                return;
+            }
+            let now = js_sys::Date::new_0().to_iso_string().as_string().unwrap_or_default();
+            let since = lines.with_untracked(|l| logic::resume_point(l, &now));
+            resumed_from.set_value(Some(since.clone()));
+            notices.update(|n| logic::push_notices(n, vec!["Woke from sleep: reconnecting.".into()]));
+            spawn_local(async move {
+                if let Err(e) = invoke::<_, LogSession>("logs_start", &StartArgs { previous: false, since: Some(since) }).await {
+                    notices.update(|n| logic::push_notices(n, vec![e]));
+                }
+            });
+        })
+        .await;
     });
 
     let visible = Memo::new(move |_| filter.with(|f| lines.with(|l| logic::visible(l, f))));

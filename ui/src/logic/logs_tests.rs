@@ -91,7 +91,21 @@ fn window_texts() {
 
 #[test]
 fn args_serialize() {
-    assert_eq!(serde_json::to_value(StartArgs { previous: true }).unwrap(), serde_json::json!({ "previous": true }));
+    assert_eq!(serde_json::to_value(StartArgs { previous: true, since: None }).unwrap(), serde_json::json!({ "previous": true, "since": null }));
     let open = serde_json::to_value(OpenArgs { target: session(None).target }).unwrap();
     assert_eq!(open["target"]["namespace"], "shop");
+}
+
+#[test]
+fn resuming_skips_the_lines_already_held() {
+    let line = |time: &str, text: &str| LogLine { source: None, time: Some(time.into()), text: text.into() };
+    let mut held = VecDeque::new();
+    push_lines(&mut held, 0, vec![line("2026-11-28T10:00:04.9Z", "a"), line("2026-11-28T10:00:05.1Z", "b"), line("2026-11-28T10:00:05.7Z", "c")]);
+    let since = resume_point(&held, "2026-11-28T11:00:00.000Z");
+    assert_eq!(since, "2026-11-28T10:00:05.7Z");
+    // The server starts again at 10:00:05: b and c come twice.
+    let resumed = vec![line("2026-11-28T10:00:05.1Z", "b"), line("2026-11-28T10:00:05.7Z", "c"), line("2026-11-28T10:30:00.0Z", "d")];
+    assert_eq!(unseen(&held, &since, resumed), [line("2026-11-28T10:30:00.0Z", "d")]);
+    // Nothing held: from now.
+    assert_eq!(resume_point(&VecDeque::new(), "2026-11-28T11:00:00.000Z"), "2026-11-28T11:00:00.000Z");
 }

@@ -23,7 +23,7 @@ async fn batches(client: Client, target: LogTarget, previous: bool) -> (Result<(
 
 async fn batches_shown(client: Client, target: LogTarget, previous: bool, shown: Shown) -> (Result<()>, Vec<LogBatch>) {
     let out = RefCell::new(vec![]);
-    let result = tokio::time::timeout(Duration::from_secs(10), stream(client, target, previous, shown, |b| out.borrow_mut().push(b)))
+    let result = tokio::time::timeout(Duration::from_secs(10), stream(client, target, previous, None, shown, |b| out.borrow_mut().push(b)))
         .await
         .expect("logs didn't end");
     (result, out.into_inner())
@@ -110,6 +110,15 @@ async fn hidden_windows_get_their_lines_in_one_go() {
     // Held, not split: sent once, when the streams ended.
     assert_eq!(out.iter().filter(|b| !b.lines.is_empty()).count(), 1);
     assert_eq!(lines(&out).len(), 2500);
+}
+
+#[test]
+fn resuming_asks_from_the_last_line() {
+    let since: jiff::Timestamp = "2026-11-28T10:00:05.123Z".parse().unwrap();
+    let p = follow_params("app", TAIL_SINGLE, false, Some(since));
+    assert_eq!((p.since_time, p.tail_lines, p.follow), (Some(since), Some(HIDDEN_KEEP as i64), true));
+    let p = follow_params("app", TAIL_MERGED, false, None);
+    assert_eq!((p.since_time, p.tail_lines), (None, Some(TAIL_MERGED)));
 }
 
 #[test]
@@ -280,7 +289,7 @@ async fn following_stops_once_nobody_listens() {
     let (tx, rx) = mpsc::unbounded_channel();
     drop(rx);
     let pods: Api<Pod> = Api::namespaced(api.client(), "shop");
-    tokio::time::timeout(Duration::from_secs(10), follow(pods, web_stream(Some("web/app")), 10, false, tx)).await.expect("kept following");
+    tokio::time::timeout(Duration::from_secs(10), follow(pods, web_stream(Some("web/app")), 10, false, None, tx)).await.expect("kept following");
     assert_eq!(api.calls_to("GET", WEB_LOG).len(), 1);
 }
 
@@ -307,7 +316,7 @@ async fn unreadable_log_text_ends_the_stream_with_a_notice() {
     let client = raw_server(b"fine\n\xff\xfe broken\n").await;
     let (tx, mut rx) = mpsc::unbounded_channel();
     let pods: Api<Pod> = Api::namespaced(client, "shop");
-    tokio::time::timeout(Duration::from_secs(10), follow(pods, web_stream(None), 10, false, tx)).await.expect("kept following");
+    tokio::time::timeout(Duration::from_secs(10), follow(pods, web_stream(None), 10, false, None, tx)).await.expect("kept following");
     let Some(Msg::Line(first)) = rx.recv().await else { panic!("expected a line") };
     assert_eq!(first.text, "fine");
     let Some(Msg::Notice(notice)) = rx.recv().await else { panic!("expected a notice") };

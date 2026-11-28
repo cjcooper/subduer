@@ -87,7 +87,7 @@ async fn closed_windows_stop_what_they_ran() {
     assert_eq!(children.len(), 3);
     let child = |prefix: &str| children.iter().find(|l| l.starts_with(prefix)).unwrap().clone();
     let (logs, shell) = (child("logs-"), child("exec-"));
-    crate::logs::logs_start(app.get_webview_window(&logs).unwrap(), app.state(), false).unwrap();
+    crate::logs::logs_start(app.get_webview_window(&logs).unwrap(), app.state(), false, None).unwrap();
     crate::exec::exec_start(app.get_webview_window(&shell).unwrap(), app.state(), w(&app), 80, 24).unwrap();
 
     // A child closing forgets it, and stops its session; its main window stays.
@@ -113,7 +113,7 @@ async fn closed_windows_stop_what_they_ran() {
     assert!(state.children(MAIN_LABEL).is_empty());
     // Its logs window, destroyed with it, stops its stream as it goes.
     crate::window_event(app.handle(), &logs, &WindowEvent::Destroyed);
-    assert!(crate::logs::logs_start(app.get_webview_window(&logs).unwrap(), app.state(), false).is_err());
+    assert!(crate::logs::logs_start(app.get_webview_window(&logs).unwrap(), app.state(), false, None).is_err());
     // Closing it again, or a window the app never knew, is harmless.
     crate::window_event(app.handle(), MAIN_LABEL, &WindowEvent::Destroyed);
     crate::window_event(app.handle(), "about", &WindowEvent::Destroyed);

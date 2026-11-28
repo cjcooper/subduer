@@ -22,6 +22,29 @@ pub(crate) struct OpenArgs {
 #[derive(Debug, Serialize)]
 pub(crate) struct StartArgs {
     pub(crate) previous: bool,
+    /// Resume from this time (RFC 3339) instead of the usual tail.
+    pub(crate) since: Option<String>,
+}
+
+/// Where a window resumes after sleep: its newest line's time, else `now`.
+pub(crate) fn resume_point(lines: &VecDeque<Row>, now: &str) -> String {
+    lines.iter().rev().find_map(|r| r.line.time.clone()).unwrap_or_else(|| now.to_owned())
+}
+
+/// A kubelet timestamp to the second (`2026-11-28T10:00:05`): the server
+/// resumes from the start of that second.
+fn second(time: &str) -> &str {
+    time.get(..19).unwrap_or(time)
+}
+
+/// The lines of a resumed stream that the window doesn't have yet. Resuming
+/// sends again the lines logged in the second it resumed from; the ones held
+/// (newest first, back to that second) are dropped.
+pub(crate) fn unseen(held: &VecDeque<Row>, since: &str, incoming: Vec<LogLine>) -> Vec<LogLine> {
+    let from = second(since);
+    let seen: Vec<&LogLine> =
+        held.iter().rev().map(|r| &r.line).take_while(|l| l.time.as_deref().is_none_or(|t| second(t) >= from)).collect();
+    incoming.into_iter().filter(|l| !seen.contains(&l)).collect()
 }
 
 /// The `logs` parameter of a URL's query string (`?a=b&logs=x`).

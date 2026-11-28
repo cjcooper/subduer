@@ -629,6 +629,9 @@ SCENARIOS = [
       has=["dialogs=Apply suggested requests"], lacks=["rightsize_apply", "dialogs=Apply suggested requests|"]),
     # ---- Logs and shell windows ----
     S("logs/window", "logstub.js", "logs=app&merged=1", has=["GET /healthz", "web-7d9f-abcde/app", "Wrap"], lacks=["bad response"]),
+    # After sleep the stream resumes from the newest line; lines already shown aren't repeated.
+    S("logs/wake-resumes", "logstub.js", "logs=app&wake=1",
+      has=["re:starts=none\\|\\d{4}-\\d\\d-\\d\\dT", "after sleep", "81 lines", "Woke from sleep: reconnecting."]),
     S("logs/target-filter", "logstub.js", "logs=app&target=1", has=["Reconciling ScaledObject"], lacks=["GET /healthz"]),
     S("exec/window", "execstub.js", "exec=app", has=["Shell"]),
     S("about/window", "aboutstub.js", "about",

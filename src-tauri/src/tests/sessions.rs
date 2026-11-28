@@ -135,9 +135,12 @@ async fn logs_windows_report_a_stream_that_fails() {
     let target = LogTarget { namespace: "shop".into(), source: LogSource::Workload { kind: deployment(), name: "gone".into() }, filter: None };
     crate::logs::open_logs(app.handle().clone(), app.state(), w(&app), target.clone()).await.unwrap();
     let window = app.get_webview_window("logs-1").unwrap();
-    crate::logs::logs_start(window.clone(), app.state(), false).unwrap();
+    crate::logs::logs_start(window.clone(), app.state(), false, None).unwrap();
+    // Resuming after sleep, and with a time that doesn't parse (the usual tail then).
+    crate::logs::logs_start(window.clone(), app.state(), false, Some("2026-11-28T10:00:05.5Z".into())).unwrap();
+    crate::logs::logs_start(window.clone(), app.state(), false, Some("soon".into())).unwrap();
     // Restarting replaces the stream.
-    crate::logs::logs_start(window, app.state(), true).unwrap();
+    crate::logs::logs_start(window, app.state(), true, None).unwrap();
     until("the notice", || notices.lock().unwrap().iter().any(|n| n.contains("isn't faked"))).await;
     // A label that's taken: nothing is left half-made.
     WebviewWindowBuilder::new(&app, "logs-2", WebviewUrl::default()).build().unwrap();
