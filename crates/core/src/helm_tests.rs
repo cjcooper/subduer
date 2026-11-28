@@ -363,7 +363,7 @@ async fn watch_for(client: Client, namespace: Option<&str>, millis: u64) -> Vec<
     let sink = seen.clone();
     let _ = tokio::time::timeout(
         Duration::from_millis(millis),
-        watch_releases(client, namespace.map(str::to_owned), 42, move |t| sink.lock().unwrap().push(t)),
+        watch_releases(client, namespace.map(str::to_owned), 42, crate::shown::Shown::always(), move |t| sink.lock().unwrap().push(t)),
     )
     .await;
     seen.lock().unwrap().clone()

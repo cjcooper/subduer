@@ -17,8 +17,8 @@ fn event(kind: &str, obj: Value) -> Value {
 
 /// Runs the watch, sending each table to `tx`. Every test goes through here,
 /// so they all exercise the same instantiation of `watch_table`.
-async fn watch_into(client: kube::Client, kind: KindRef, namespace: Option<&str>, tx: tokio::sync::mpsc::UnboundedSender<ResourceTable>) {
-    watch_table(client, kind, namespace.map(str::to_owned), 42, move |t| {
+async fn watch_into(client: kube::Client, kind: KindRef, namespace: Option<&str>, shown: Shown, tx: tokio::sync::mpsc::UnboundedSender<ResourceTable>) {
+    watch_table(client, kind, namespace.map(str::to_owned), 42, shown, move |t| {
         let _ = tx.send(t);
     })
     .await;
@@ -27,7 +27,7 @@ async fn watch_into(client: kube::Client, kind: KindRef, namespace: Option<&str>
 /// Runs the watch until it has emitted `n` tables (or fails the test after 10s).
 async fn tables(client: kube::Client, kind: KindRef, namespace: Option<&str>, n: usize) -> Vec<ResourceTable> {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    let watch = watch_into(client, kind, namespace, tx);
+    let watch = watch_into(client, kind, namespace, Shown::always(), tx);
     let collect = async {
         let mut out = vec![];
         while out.len() < n {
@@ -60,6 +60,24 @@ async fn first_table_is_the_initial_list() {
     assert_eq!(t.columns, table::columns(&k));
     assert_eq!(ids(&t), ["shop/a", "shop/b"]);
     assert!(api.calls_to("GET", CMS).iter().any(|c| !c.query.contains("watch=true")));
+}
+
+#[tokio::test]
+async fn hidden_windows_get_one_table_when_shown() {
+    let api = MockApi::new();
+    api.on("GET", CMS, list("ConfigMapList", vec![cm("a")]));
+    api.on_query("GET", CMS, "watch=true", event("ADDED", cm("c")));
+    let k = kind("", "v1", "ConfigMap", "configmaps", true);
+    let (show, shown) = tokio::sync::watch::channel(false);
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    let watch = tokio::spawn(watch_into(api.client(), k, Some("shop"), Shown::new(shown), tx));
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert!(rx.try_recv().is_err(), "nothing sent while hidden");
+    show.send_replace(true);
+    let t = tokio::time::timeout(Duration::from_secs(5), rx.recv()).await.expect("no table once shown").unwrap();
+    assert_eq!(t.error, None);
+    assert!(ids(&t).contains(&"shop/a"));
+    watch.abort();
 }
 
 #[tokio::test]
@@ -99,7 +117,7 @@ async fn errors_are_reported_with_the_last_rows() {
 /// Runs the watch to its end and returns every table it emitted.
 async fn all_tables(client: kube::Client, kind: KindRef) -> Vec<ResourceTable> {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    watch_into(client, kind, Some("shop"), tx).await;
+    watch_into(client, kind, Some("shop"), Shown::always(), tx).await;
     let mut out = vec![];
     while let Ok(t) = rx.try_recv() {
         out.push(t);

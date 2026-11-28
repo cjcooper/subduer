@@ -9,6 +9,7 @@ use kube::api::DynamicObject;
 use kube::runtime::{WatchStreamExt, watcher};
 
 use crate::cluster::dynamic_api;
+use crate::shown::Shown;
 use crate::table;
 use crate::types::{KindRef, ResourceRow, ResourceTable};
 
@@ -66,12 +67,14 @@ impl Failures {
 /// full table snapshot whenever it changes. Runs until the future is dropped
 /// or aborted, or until [`MAX_ATTEMPTS`] attempts in a row fail; the last
 /// table then has `stopped` set. The watcher retries with backoff until then.
-pub async fn watch_table<F>(client: Client, kind: KindRef, namespace: Option<String>, watch_id: u64, emit: F)
+/// While the window isn't `shown`, changes are held and sent as one snapshot
+/// when it is again.
+pub async fn watch_table<F>(client: Client, kind: KindRef, namespace: Option<String>, watch_id: u64, mut shown: Shown, emit: F)
 where
     F: Fn(ResourceTable),
 {
     if crate::helm::is_release(&kind) {
-        return crate::helm::watch_releases(client, namespace, watch_id, emit).await;
+        return crate::helm::watch_releases(client, namespace, watch_id, shown, emit).await;
     }
     let api = dynamic_api(&client, &kind, namespace.as_deref());
     let columns = table::columns(&kind);
@@ -109,8 +112,10 @@ where
                     }
                     Ok(watcher::Event::InitDone) => {
                         rows = pending.take().unwrap_or_default();
-                        dirty = false;
-                        emit(snapshot(&rows, None));
+                        dirty = !shown.is_shown();
+                        if !dirty {
+                            emit(snapshot(&rows, None));
+                        }
                     }
                     Ok(watcher::Event::Apply(obj)) => {
                         let row = table::row(&kind, &obj);
@@ -132,7 +137,12 @@ where
                     }
                 }
             }
-            _ = ticker.tick(), if dirty => {
+            _ = ticker.tick(), if dirty && shown.is_shown() => {
+                dirty = false;
+                emit(snapshot(&rows, None));
+            }
+            // Shown again after changes: catch up at once.
+            () = shown.became_shown(), if dirty => {
                 dirty = false;
                 emit(snapshot(&rows, None));
             }

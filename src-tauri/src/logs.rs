@@ -98,9 +98,10 @@ pub fn logs_start<R: Runtime>(window: WebviewWindow<R>, state: State<'_, AppStat
     // One event name per window: the JS `listen` hears every window's events.
     let event = label.clone();
     let (client, target, emit_event) = (w.client.clone(), w.target.clone(), event.clone());
+    let shown = state.power.shown(&label);
     w.task = Some(tauri::async_runtime::spawn(async move {
         let send = move |batch: LogBatch| crate::log_err(window.emit_to(window.label(), &emit_event, batch), "logs emit failed");
-        if let Err(e) = subduer_core::logs::stream(client, target, previous, &send).await {
+        if let Err(e) = subduer_core::logs::stream(client, target, previous, shown, &send).await {
             send(LogBatch { lines: vec![], notices: vec![e.user_message()] });
         }
     }));

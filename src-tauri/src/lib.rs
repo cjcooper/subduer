@@ -12,6 +12,7 @@ mod forward;
 mod kubeconfig_watch;
 mod logs;
 mod menu;
+mod power;
 mod shell_env;
 mod system;
 mod trace;
@@ -99,6 +100,8 @@ pub struct AppState {
     pub prod: Mutex<ProdMarks>,
     /// Starts the browser and Finder.
     pub launcher: system::Launcher,
+    /// Which windows can be seen, the power source, and waking from sleep.
+    pub power: power::Power,
 }
 
 /// The first main window, from `tauri.conf.json`; later ones are `main-2`, ….
@@ -272,6 +275,7 @@ fn setup<R: Runtime>(app: &mut tauri::App<R>) -> Result<(), Box<dyn std::error::
     }
     open_main_window(app.handle(), MAIN_LABEL)?;
     tauri::async_runtime::spawn(kubeconfig_watch::run(app.handle().clone()));
+    tauri::async_runtime::spawn(power::run(app.handle().clone()));
     Ok(())
 }
 
@@ -306,6 +310,8 @@ fn handlers<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             commands::save_config_data,
             commands::set_hpa_range,
             logs::open_logs,
+            power::set_window_shown,
+            power::power_state,
             logs::logs_start,
             exec::open_exec,
             capture::start_capture,
@@ -459,6 +465,7 @@ fn closed<R: Runtime>(app: &AppHandle<R>, label: &str) {
     state.shells.stop(label);
     state.editors.forget(label);
     state.captures.closed(label);
+    state.power.forget(label);
     state.forget(label);
     let Some(main) = state.main_window(label) else { return };
     logs::close_all(app, label);

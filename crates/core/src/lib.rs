@@ -21,6 +21,7 @@ pub mod keda;
 pub mod history;
 pub mod image;
 pub mod logs;
+pub mod shown;
 pub mod namespace;
 pub mod network;
 pub mod node;

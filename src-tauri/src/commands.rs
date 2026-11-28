@@ -140,8 +140,10 @@ pub async fn watch_resources<R: Runtime>(
     let client = connected_client(&state).await?;
     let watch_id = state.next_watch_id.fetch_add(1, Ordering::Relaxed) + 1;
     let label = state.label.clone();
+    // Held while the window can't be seen.
+    let shown = tauri::Manager::state::<crate::AppState>(&app).power.shown(&label);
     let emit = move |table: subduer_core::types::ResourceTable| crate::log_err(app.emit_to(&label, events::RESOURCE_TABLE, table), "emit failed");
-    let handle = tauri::async_runtime::spawn(watch::watch_table(client, kind, namespace, watch_id, emit));
+    let handle = tauri::async_runtime::spawn(watch::watch_table(client, kind, namespace, watch_id, shown, emit));
     if let Some(old) = state.watch.lock().unwrap().replace(handle) {
         old.abort();
     }

@@ -12,6 +12,7 @@ use tokio::sync::mpsc;
 
 use crate::Result;
 use crate::cluster::dynamic_api;
+use crate::shown::Shown;
 use crate::types::{LogBatch, LogLine, LogSource, LogTarget};
 
 /// Lines of history per container when a window opens.
@@ -21,6 +22,8 @@ const TAIL_MERGED: i64 = 200;
 const MAX_PODS: usize = 20;
 const FLUSH_EVERY: Duration = Duration::from_millis(150);
 const MAX_BATCH: usize = 2000;
+/// Lines held for a hidden window: as many as it keeps (the UI's `MAX_LINES`).
+const HIDDEN_KEEP: usize = 10_000;
 
 /// One container stream to follow.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,8 +41,9 @@ enum Msg {
 
 /// Streams `target`'s logs, calling `emit` with batches until every stream
 /// ends or the future is dropped. `previous` reads the last terminated
-/// container instead (useful after a crash).
-pub async fn stream<F>(client: Client, target: LogTarget, previous: bool, emit: F) -> Result<()>
+/// container instead (useful after a crash). While the window isn't
+/// `shown`, lines are held (the newest [`HIDDEN_KEEP`]) and sent when it is.
+pub async fn stream<F>(client: Client, target: LogTarget, previous: bool, mut shown: Shown, emit: F) -> Result<()>
 where
     F: Fn(LogBatch),
 {
@@ -64,12 +68,16 @@ where
 
     let mut batch = LogBatch { lines: vec![], notices };
     let mut ticker = tokio::time::interval(FLUSH_EVERY);
+    // Lines dropped while hidden, beyond what the window keeps.
+    let mut skipped = 0usize;
     loop {
         tokio::select! {
             msg = rx.recv() => match msg {
                 Some(Msg::Line(line)) => {
                     batch.lines.push(line);
-                    if batch.lines.len() >= MAX_BATCH {
+                    if !shown.is_shown() {
+                        skipped += trim_hidden(&mut batch.lines);
+                    } else if batch.lines.len() >= MAX_BATCH {
                         flush(&mut batch, merged, &emit);
                     }
                 }
@@ -77,12 +85,37 @@ where
                 None => break,
             },
             // Only while lines wait: an idle stream shouldn't wake the CPU.
-            _ = ticker.tick(), if !batch.is_empty() => flush(&mut batch, merged, &emit),
+            _ = ticker.tick(), if !batch.is_empty() && shown.is_shown() => flush(&mut batch, merged, &emit),
+            () = shown.became_shown(), if !batch.is_empty() => {
+                if skipped > 0 {
+                    batch.notices.push(skipped_notice(skipped));
+                    skipped = 0;
+                }
+                flush(&mut batch, merged, &emit);
+            }
         }
+    }
+    if skipped > 0 {
+        batch.notices.push(skipped_notice(skipped));
     }
     batch.notices.push(if previous { "End of previous logs.".into() } else { "All streams ended.".into() });
     flush(&mut batch, merged, &emit);
     Ok(())
+}
+
+/// Drops the oldest held lines once well past [`HIDDEN_KEEP`] (in chunks, not
+/// one per line); returns how many went.
+fn trim_hidden(lines: &mut Vec<LogLine>) -> usize {
+    if lines.len() < HIDDEN_KEEP + MAX_BATCH {
+        return 0;
+    }
+    let excess = lines.len() - HIDDEN_KEEP;
+    lines.drain(..excess);
+    excess
+}
+
+fn skipped_notice(n: usize) -> String {
+    format!("Skipped {n} older lines while the window was hidden.")
 }
 
 fn flush<F: Fn(LogBatch)>(batch: &mut LogBatch, merged: bool, emit: &F) {

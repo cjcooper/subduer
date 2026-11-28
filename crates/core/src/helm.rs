@@ -155,7 +155,7 @@ fn secret_key(namespace: &str, name: &str) -> String {
 }
 
 /// Like [`crate::watch::watch_table`], for Helm releases.
-pub async fn watch_releases<F>(client: Client, namespace: Option<String>, watch_id: u64, emit: F)
+pub async fn watch_releases<F>(client: Client, namespace: Option<String>, watch_id: u64, mut shown: crate::shown::Shown, emit: F)
 where
     F: Fn(ResourceTable),
 {
@@ -218,7 +218,11 @@ where
                     }
                 }
             }
-            _ = ticker.tick(), if dirty && pending.is_none() => {
+            // Hidden: held until shown (see `watch_table`).
+            () = shown.became_shown(), if dirty && pending.is_none() && !shown.is_shown() => {
+                ticker.reset_immediately();
+            }
+            _ = ticker.tick(), if dirty && pending.is_none() && shown.is_shown() => {
                 dirty = false;
                 let missing: Vec<(String, String)> = latest(&revisions)
                     .values()

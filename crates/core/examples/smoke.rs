@@ -27,7 +27,7 @@ async fn main() -> subduer_core::Result<()> {
     let key = std::env::args().nth(2).unwrap_or_else(|| "core/Pod".into());
     let kind = kinds.iter().find(|k| k.kind.key() == key).expect("kind not found").kind.clone();
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    let task = tokio::spawn(watch::watch_table(client, kind, None, 1, move |t| {
+    let task = tokio::spawn(watch::watch_table(client, kind, None, 1, subduer_core::shown::Shown::always(), move |t| {
         let _ = tx.send(t);
     }));
     let mut table = tokio::time::timeout(Duration::from_secs(15), rx.recv()).await.expect("snapshot").unwrap();

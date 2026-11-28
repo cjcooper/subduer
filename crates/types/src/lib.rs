@@ -1912,6 +1912,30 @@ pub struct RemovedContext {
     pub user: Option<String>,
 }
 
+/// What the computer runs on, so the UI can refresh less often on battery.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowerState {
+    /// Running on battery (macOS, Linux; never on Windows yet).
+    pub on_battery: bool,
+    /// macOS Low Power Mode is on.
+    pub low_power: bool,
+}
+
+impl PowerState {
+    /// Refreshes should slow down.
+    pub fn saving(self) -> bool {
+        self.on_battery || self.low_power
+    }
+}
+
+/// Backend events about power, to every window.
+pub mod power_events {
+    /// The power source or Low Power Mode changed (payload: [`super::PowerState`]).
+    pub const POWER_CHANGED: &str = "power-changed";
+    /// The computer woke from sleep: connections open before it may be dead.
+    pub const WOKE: &str = "system-woke";
+}
+
 pub mod cluster_events {
     /// To every main window after the kubeconfig's contexts were added, removed or reordered.
     pub const CONTEXTS_CHANGED: &str = "contexts-changed";

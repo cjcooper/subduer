@@ -18,8 +18,12 @@ fn workload(name: &str) -> LogTarget {
 
 /// Runs `stream` to the end and returns every batch it emitted.
 async fn batches(client: Client, target: LogTarget, previous: bool) -> (Result<()>, Vec<LogBatch>) {
+    batches_shown(client, target, previous, Shown::always()).await
+}
+
+async fn batches_shown(client: Client, target: LogTarget, previous: bool, shown: Shown) -> (Result<()>, Vec<LogBatch>) {
     let out = RefCell::new(vec![]);
-    let result = tokio::time::timeout(Duration::from_secs(10), stream(client, target, previous, |b| out.borrow_mut().push(b)))
+    let result = tokio::time::timeout(Duration::from_secs(10), stream(client, target, previous, shown, |b| out.borrow_mut().push(b)))
         .await
         .expect("logs didn't end");
     (result, out.into_inner())
@@ -93,6 +97,31 @@ async fn big_bursts_are_split_into_batches() {
     assert!(out.iter().filter(|b| !b.lines.is_empty()).count() >= 2);
     // Order is kept for one container.
     assert_eq!(lines(&out)[2499].text, "line 2499");
+}
+
+#[tokio::test]
+async fn hidden_windows_get_their_lines_in_one_go() {
+    let api = MockApi::new();
+    let text: String = (0..2500).map(|i| format!("line {i}\n")).collect();
+    api.on_text("GET", WEB_LOG, 200, &text);
+    let (_show, shown) = tokio::sync::watch::channel(false);
+    let (result, out) = batches_shown(api.client(), container("web", "app"), false, Shown::new(shown)).await;
+    result.unwrap();
+    // Held, not split: sent once, when the streams ended.
+    assert_eq!(out.iter().filter(|b| !b.lines.is_empty()).count(), 1);
+    assert_eq!(lines(&out).len(), 2500);
+}
+
+#[test]
+fn hidden_lines_keep_the_newest() {
+    let line = |i: usize| LogLine { source: None, time: None, text: i.to_string() };
+    let mut held: Vec<LogLine> = (0..HIDDEN_KEEP + MAX_BATCH - 1).map(line).collect();
+    assert_eq!(trim_hidden(&mut held), 0);
+    held.push(line(HIDDEN_KEEP + MAX_BATCH - 1));
+    assert_eq!(trim_hidden(&mut held), MAX_BATCH);
+    assert_eq!(held.len(), HIDDEN_KEEP);
+    assert_eq!(held[0].text, MAX_BATCH.to_string());
+    assert!(skipped_notice(5).contains("5 older lines"));
 }
 
 const DEPLOY: &str = "/apis/apps/v1/namespaces/shop/deployments/web";

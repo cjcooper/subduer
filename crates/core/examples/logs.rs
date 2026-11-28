@@ -22,7 +22,7 @@ async fn main() -> subduer_core::Result<()> {
     };
     let target = LogTarget { namespace: namespace.clone(), source, filter: None };
     println!("title: {}", target.title(context));
-    let run = logs::stream(client, target, false, |b| {
+    let run = logs::stream(client, target, false, subduer_core::shown::Shown::always(), |b| {
         for n in &b.notices {
             println!("[notice] {n}");
         }
