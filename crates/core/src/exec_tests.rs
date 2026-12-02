@@ -50,6 +50,18 @@ type NoStatus = std::future::Ready<Option<Status>>;
 /// One emit type for every `drive` test, so they share one instantiation.
 type Emit<'a> = &'a dyn Fn(ExecOutput);
 
+type Check = fn() -> std::future::Ready<std::result::Result<(), String>>;
+
+/// A cluster that always answers.
+fn healthy() -> Liveness<Check> {
+    Liveness { every: std::time::Duration::from_secs(10), check: || std::future::ready(Ok(())) }
+}
+
+/// A cluster that has stopped answering.
+fn gone() -> Liveness<Check> {
+    Liveness { every: std::time::Duration::from_secs(10), check: || std::future::ready(Err("no answer".into())) }
+}
+
 fn channels<T>() -> (tokio::sync::mpsc::UnboundedSender<T>, UnboundedReceiver<T>) {
     tokio::sync::mpsc::unbounded_channel()
 }
@@ -59,7 +71,7 @@ async fn missing_terminal_streams_are_reported() {
     let emitted = RefCell::new(vec![]);
     let streams: Streams<tokio::io::DuplexStream, tokio::io::DuplexStream, NoStatus> =
         Streams { stdin: None, stdout: Some(tokio::io::duplex(8).0), sizer: None, status: None };
-    let ended = drive(streams, (80, 24), channels().1, channels().1, (&|o| emitted.borrow_mut().push(o)) as Emit).await;
+    let ended = drive(streams, (80, 24), channels().1, channels().1, healthy(), (&|o| emitted.borrow_mut().push(o)) as Emit).await;
     let message = "The API server didn't open the terminal streams.".to_owned();
     assert_eq!(ended, Ended::Failed(message.clone()));
     assert_eq!(emitted.into_inner(), [ExecOutput::Exited(message)]);
@@ -74,7 +86,7 @@ async fn a_closed_stdin_ends_the_session() {
     keys.send(b"ls\n".to_vec()).unwrap();
     let emitted = RefCell::new(vec![]);
     let streams: Streams<_, _, NoStatus> = Streams { stdin: Some(stdin), stdout: Some(stdout), sizer: None, status: None };
-    let ended = drive(streams, (80, 24), input, channels().1, (&|o| emitted.borrow_mut().push(o)) as Emit).await;
+    let ended = drive(streams, (80, 24), input, channels().1, healthy(), (&|o| emitted.borrow_mut().push(o)) as Emit).await;
     // No status to say how the shell ended.
     assert_eq!(ended, Ended::Failed("Shell ended.".into()));
     assert_eq!(emitted.into_inner(), [ExecOutput::Exited("Shell ended.".into())]);
@@ -90,7 +102,7 @@ async fn keys_go_in_and_resizes_without_a_size_channel_are_ignored() {
     sizes.send((120, 40)).unwrap();
     let streams: Streams<_, _, NoStatus> = Streams { stdin: Some(stdin), stdout: Some(stdout), sizer: None, status: None };
     let ignore = |_| {};
-    let ended = tokio::join!(drive(streams, (80, 24), input, resize, &ignore as Emit), async move {
+    let ended = tokio::join!(drive(streams, (80, 24), input, resize, healthy(), &ignore as Emit), async move {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         shell.shutdown().await.unwrap();
     })
@@ -113,7 +125,7 @@ async fn output_and_terminal_sizes_over_plain_streams() {
     let streams = Streams { stdin: Some(stdin), stdout: Some(stdout), sizer: Some(sizer), status: Some(status) };
     let emitted = RefCell::new(vec![]);
     let emit = |o| emitted.borrow_mut().push(o);
-    let ended = tokio::join!(drive(streams, (80, 24), channels().1, resize, &emit as Emit), async move {
+    let ended = tokio::join!(drive(streams, (80, 24), channels().1, resize, healthy(), &emit as Emit), async move {
         // The resize is handled first; then the shell prints and its output ends.
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         shell.write_all(b"$ ").await.unwrap();
@@ -126,6 +138,73 @@ async fn output_and_terminal_sizes_over_plain_streams() {
     let first = sized.next().await.unwrap();
     let second = sized.next().await.unwrap();
     assert_eq!((first.width, first.height, second.width, second.height), (80, 24, 120, 40));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_silent_dead_connection_is_reported() {
+    // A dropped VPN: the websocket stays open but nothing arrives.
+    let (stdin, _peer) = tokio::io::duplex(8);
+    let (stdout, _shell) = tokio::io::duplex(8);
+    let emitted = RefCell::new(vec![]);
+    let streams: Streams<_, _, NoStatus> = Streams { stdin: Some(stdin), stdout: Some(stdout), sizer: None, status: None };
+    let ended = drive(streams, (80, 24), channels().1, channels().1, gone(), (&|o| emitted.borrow_mut().push(o)) as Emit).await;
+    let message = "Disconnected: lost the connection to the cluster (no answer).".to_owned();
+    assert_eq!(ended, Ended::Failed(message.clone()));
+    assert_eq!(emitted.into_inner(), [ExecOutput::Exited(message)]);
+}
+
+#[tokio::test]
+async fn a_close_without_status_says_whether_the_cluster_is_gone() {
+    let (stdin, _peer) = tokio::io::duplex(8);
+    let (stdout, shell) = tokio::io::duplex(8);
+    drop(shell);
+    let emitted = RefCell::new(vec![]);
+    let streams: Streams<_, _, NoStatus> = Streams { stdin: Some(stdin), stdout: Some(stdout), sizer: None, status: None };
+    let ended = drive(streams, (80, 24), channels().1, channels().1, gone(), (&|o| emitted.borrow_mut().push(o)) as Emit).await;
+    assert_eq!(ended, Ended::Failed(lost("no answer")));
+    assert_eq!(emitted.into_inner(), [ExecOutput::Exited(lost("no answer"))]);
+}
+
+/// Output that fails the way a reset connection does.
+struct Broken;
+
+impl tokio::io::AsyncRead for Broken {
+    fn poll_read(
+        self: std::pin::Pin<&mut Self>,
+        _: &mut std::task::Context<'_>,
+        _: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        std::task::Poll::Ready(Err(std::io::Error::new(std::io::ErrorKind::ConnectionReset, "connection reset")))
+    }
+}
+
+#[tokio::test]
+async fn a_broken_stream_is_a_lost_connection() {
+    let (stdin, _peer) = tokio::io::duplex(8);
+    // A status that would never arrive over a dead connection isn't awaited.
+    let streams = Streams { stdin: Some(stdin), stdout: Some(Broken), sizer: None, status: Some(std::future::pending()) };
+    let ignore = |_| {};
+    let ended = drive(streams, (80, 24), channels().1, channels().1, healthy(), &ignore as Emit).await;
+    assert_eq!(ended, Ended::Failed(lost("connection reset")));
+}
+
+#[tokio::test(start_paused = true)]
+async fn one_missed_check_is_not_a_lost_connection() {
+    use std::cell::Cell;
+    let calls = Cell::new(0);
+    let answers = [Err("slow".to_owned()), Ok(()), Err("first".to_owned()), Err("second".to_owned())];
+    let liveness = Liveness {
+        every: std::time::Duration::from_secs(10),
+        check: || {
+            let n = calls.get();
+            calls.set(n + 1);
+            std::future::ready(answers[n].clone())
+        },
+    };
+    let start = tokio::time::Instant::now();
+    assert_eq!(liveness.lost().await, "second");
+    assert_eq!(calls.get(), 4);
+    assert_eq!(start.elapsed(), std::time::Duration::from_secs(40));
 }
 
 use crate::coverage_tests::ws_fake;
@@ -178,8 +257,9 @@ async fn shell_failures_are_emitted() {
     assert!(message.contains("no shell"));
     assert_eq!(emitted, [ExecOutput::Exited(message)]);
 
-    // Dropped without a status.
+    // Dropped without a status, and the cluster no longer answers.
     let (_, result, emitted) = session(vec![], &[], &[]).await;
-    assert_eq!(result.unwrap(), Ended::Failed("Shell ended.".into()));
-    assert_eq!(emitted, [ExecOutput::Exited("Shell ended.".into())]);
+    let Ended::Failed(message) = result.unwrap() else { panic!("expected a failure") };
+    assert!(message.starts_with("Disconnected: lost the connection to the cluster ("), "{message}");
+    assert_eq!(emitted, [ExecOutput::Exited(message)]);
 }

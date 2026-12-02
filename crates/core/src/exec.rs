@@ -17,6 +17,19 @@ use crate::types::{ExecOutput, ExecTarget};
 /// with the API server's "executable file not found" message.
 const SHELL: &str = "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi";
 
+/// How often an open shell checks that the cluster still answers. A dropped
+/// VPN often leaves the websocket open but silent, so without this the
+/// terminal would just stop responding.
+const LIVENESS_EVERY: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Failed checks in a row before the connection counts as lost.
+const LIVENESS_FAILURES: u32 = 2;
+
+/// Said when the session ended because the cluster stopped answering.
+fn lost(reason: &str) -> String {
+    format!("Disconnected: lost the connection to the cluster ({reason}).")
+}
+
 /// Runs a shell until it exits or the future is dropped. Keystrokes arrive on
 /// `input`, terminal size changes (cols, rows) on `resize`. Says how it ended.
 pub async fn run<F>(
@@ -30,11 +43,46 @@ pub async fn run<F>(
 where
     F: Fn(ExecOutput),
 {
-    let pods: Api<Pod> = Api::namespaced(client, &target.namespace);
+    let pods: Api<Pod> = Api::namespaced(client.clone(), &target.namespace);
     let params = AttachParams::interactive_tty().container(target.container.clone());
     let mut process = pods.exec(&target.pod, ["/bin/sh", "-c", SHELL], &params).await?;
     let streams = Streams { stdin: process.stdin(), stdout: process.stdout(), sizer: process.terminal_size(), status: process.take_status() };
-    Ok(drive(streams, size, input, resize, emit).await)
+    let check = || {
+        let client = client.clone();
+        async move { crate::cluster::check_connection(&client).await.map_err(|e| e.user_message()) }
+    };
+    Ok(drive(streams, size, input, resize, Liveness { every: LIVENESS_EVERY, check }, emit).await)
+}
+
+/// How the session tells a dead connection from a quiet shell.
+struct Liveness<C> {
+    every: std::time::Duration,
+    /// Whether the cluster still answers; the error says why not.
+    check: C,
+}
+
+impl<C, Fut> Liveness<C>
+where
+    C: Fn() -> Fut,
+    Fut: std::future::Future<Output = std::result::Result<(), String>>,
+{
+    /// Checks every `every` and returns why once [`LIVENESS_FAILURES`] checks
+    /// in a row have failed. Never returns while the cluster answers.
+    async fn lost(&self) -> String {
+        let mut failures = 0;
+        loop {
+            tokio::time::sleep(self.every).await;
+            match (self.check)().await {
+                Ok(()) => failures = 0,
+                Err(e) => {
+                    failures += 1;
+                    if failures >= LIVENESS_FAILURES {
+                        return e;
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// The shell's ends, as the exec call opened them (any may be missing).
@@ -46,17 +94,20 @@ struct Streams<I, O, S> {
 }
 
 /// Runs the session over `streams` until the shell's output ends.
-async fn drive<I, O, S, F>(
+async fn drive<I, O, S, C, Fut, F>(
     streams: Streams<I, O, S>,
     size: (u16, u16),
     mut input: UnboundedReceiver<Vec<u8>>,
     mut resize: UnboundedReceiver<(u16, u16)>,
+    liveness: Liveness<C>,
     emit: F,
 ) -> Ended
 where
     I: tokio::io::AsyncWrite + Unpin,
     O: tokio::io::AsyncRead + Unpin,
     S: std::future::Future<Output = Option<k8s_openapi::apimachinery::pkg::apis::meta::v1::Status>>,
+    C: Fn() -> Fut,
+    Fut: std::future::Future<Output = std::result::Result<(), String>>,
     F: Fn(ExecOutput),
 {
     let Streams { stdin, stdout, mut sizer, status } = streams;
@@ -72,15 +123,20 @@ where
 
     let b64 = base64::engine::general_purpose::STANDARD;
     let mut buf = vec![0u8; 16 * 1024];
-    loop {
+    let watch = liveness.lost();
+    tokio::pin!(watch);
+    // Why the connection broke, when it did.
+    let broken = loop {
         tokio::select! {
             read = stdout.read(&mut buf) => match read {
-                Ok(0) | Err(_) => break,
+                Ok(0) => break None,
+                Err(e) => break Some(e.to_string()),
                 Ok(n) => emit(ExecOutput::Data(b64.encode(&buf[..n]))),
             },
             Some(bytes) = input.recv() => {
+                // The shell may just have exited: the status says which.
                 if stdin.write_all(&bytes).await.is_err() {
-                    break;
+                    break None;
                 }
             }
             Some(next) = resize.recv() => {
@@ -88,11 +144,23 @@ where
                     let _ = s.send(to_size(next)).await;
                 }
             }
+            reason = &mut watch => break Some(reason),
         }
-    }
-    let outcome = match status {
-        Some(status) => ended(status.await),
-        None => Ended::Failed("Shell ended.".to_owned()),
+    };
+    let outcome = match (broken, status) {
+        // The status would never come over a dead connection.
+        (Some(reason), _) => Ended::Failed(lost(&reason)),
+        (None, Some(status)) => ended(status.await),
+        (None, None) => Ended::Failed(SHELL_ENDED.to_owned()),
+    };
+    // The stream closed without saying how the shell ended, as it does when
+    // the connection drops: say so if the cluster no longer answers.
+    let outcome = match outcome {
+        Ended::Failed(m) if m == SHELL_ENDED => match (liveness.check)().await {
+            Err(reason) => Ended::Failed(lost(&reason)),
+            Ok(()) => Ended::Failed(m),
+        },
+        other => other,
     };
     if let Ended::Failed(message) = &outcome {
         emit(ExecOutput::Exited(message.clone()));
@@ -110,8 +178,11 @@ pub enum Ended {
     Failed(String),
 }
 
+/// The session ended and nothing said why.
+const SHELL_ENDED: &str = "Shell ended.";
+
 fn ended(status: Option<k8s_openapi::apimachinery::pkg::apis::meta::v1::Status>) -> Ended {
-    let Some(s) = status else { return Ended::Failed("Shell ended.".to_owned()) };
+    let Some(s) = status else { return Ended::Failed(SHELL_ENDED.to_owned()) };
     // A bare `exit` returns the last command's status, so a non-zero exit
     // code is still the user leaving the shell.
     if s.status.as_deref() == Some("Success") || s.reason.as_deref() == Some("NonZeroExitCode") {
@@ -122,7 +193,7 @@ fn ended(status: Option<k8s_openapi::apimachinery::pkg::apis::meta::v1::Status>)
             "This image has no shell (/bin/sh not found), e.g. a distroless image.".to_owned()
         }
         Some(m) => m,
-        None => "Shell ended.".to_owned(),
+        None => SHELL_ENDED.to_owned(),
     })
 }
 

@@ -226,7 +226,7 @@ pub fn ExecApp(label: String) -> impl IntoView {
                 </div>
                 {move || ended.get().map(|message| view! {
                     <div class="logs-tools">
-                        <span class="exec-ended">{message}</span>
+                        <span class="exec-ended" title=message.clone()>{message.clone()}</span>
                         <button class="btn small" on:click=reconnect>"Reconnect"</button>
                     </div>
                 })}
