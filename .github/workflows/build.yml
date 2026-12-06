@@ -42,7 +42,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Install Trunk and the Tauri CLI
-        run: cargo install --locked trunk@0.22.1 tauri-cli@2.12.5
+        run: cargo install --locked trunk@0.22.2 tauri-cli@2.13.0
 
       - name: Test
         run: cargo test
