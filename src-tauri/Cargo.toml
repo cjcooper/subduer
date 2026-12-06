@@ -12,14 +12,14 @@ name = "subduer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 subduer-core.workspace = true
 subduer-types.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tauri = { version = "2.12", features = ["image-png"] }
+tauri = { version = "2.13", features = ["image-png"] }
 tokio = { version = "1", features = ["sync", "time"] }
 tracing = "0.1"
 percent-encoding = "2"
@@ -27,7 +27,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tauri-plugin-dialog = "2"
 jiff = "0.2"
 # Kubeconfig changes, reported by the system instead of polled (kubeconfig_watch.rs).
-notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+notify = { version = "9", default-features = false, features = ["macos_fsevent"] }
 
 # The system accent colour (accent.rs) and Low Power Mode (power.rs).
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -40,7 +40,7 @@ winreg = "0.56"
 [dev-dependencies]
 # Command tests run against Tauri's mock runtime and a fake Kubernetes API.
 subduer-core = { workspace = true, features = ["test-support"] }
-tauri = { version = "2.12", features = ["image-png", "test"] }
+tauri = { version = "2.13", features = ["image-png", "test"] }
 tokio = { version = "1", features = ["sync", "rt-multi-thread", "macros"] }
 
 # The app as `main` starts it (setup, menus, quitting), on the mock runtime.
