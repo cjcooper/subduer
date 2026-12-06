@@ -339,8 +339,11 @@ async fn pull(
         ..Default::default()
     };
     // reqwest uses rustls' process-wide provider: the same one (ring) kube
-    // does. Installing fails harmlessly once one is in place.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    // does. Installing fails harmlessly once one is in place. rustls 0.23.48
+    // deprecated ring's provider (no post-quantum key exchange); moving off it
+    // means moving kube to aws-lc-rs too.
+    #[allow(deprecated)]
+    let _ =rustls::crypto::ring::default_provider().install_default();
     // A new client each time: it keeps the first credentials it's given.
     oci_client::Client::new(config).pull_manifest_and_config_and_list_digest(reference, auth).await
 }
