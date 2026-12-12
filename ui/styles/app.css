@@ -1254,3 +1254,18 @@ table.figures .num { text-align: right; }
   .source-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-grid { grid-template-columns: 1fr; }
 }
+
+/* Several rows selected (bulk.rs): the detail pane's list and the dialog's progress. */
+.bulk-hint { margin: 0; padding-bottom: 4px; }
+.bulk-table { padding: 0 6px 12px; overflow: auto; }
+.bulk-rows { width: 100%; }
+.bulk-items {
+  list-style: none; margin: 4px 0 10px; padding: 6px 8px; max-height: 240px; overflow: auto;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+}
+.bulk-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 2px 0; }
+.bulk-mark { display: inline-block; width: 1em; text-align: center; font-weight: 600; }
+.bulk-item.done .bulk-mark { color: var(--ok); }
+.bulk-item.failed .bulk-mark, .bulk-item.failed .bulk-error { color: var(--danger); }
+.bulk-item.running .bulk-mark { color: var(--accent); }
+.bulk-error { flex-basis: 100%; padding-left: calc(1em + 6px); font-size: 12px; word-break: break-word; }

@@ -76,6 +76,15 @@ pub(crate) struct Store {
     /// Snapshots from watches older than this id are ignored.
     pub(crate) min_watch_id: RwSignal<u64>,
     pub(crate) selected: RwSignal<Option<ResourceRow>>,
+    /// Several rows selected at once (shift- or ⌘-click), in table order;
+    /// `selected` is then `None`. Empty otherwise.
+    pub(crate) multi: RwSignal<Vec<ResourceRow>>,
+    /// Row id a shift-click selects from: the last plain or ⌘-clicked row.
+    pub(crate) anchor: RwSignal<Option<String>>,
+    /// An action on several objects awaiting confirmation, and one waiting
+    /// for the unlock prompt.
+    pub(crate) bulk_prompt: RwSignal<Option<crate::bulk::BulkTarget>>,
+    pub(crate) pending_bulk: RwSignal<Option<crate::bulk::BulkTarget>>,
     pub(crate) yaml: RwSignal<Option<Result<String, String>>>,
     /// Current time (ms), ticking so ages stay fresh.
     pub(crate) now: RwSignal<f64>,
@@ -228,6 +237,10 @@ impl Store {
             table: RwSignal::new(None),
             min_watch_id: RwSignal::new(0),
             selected: RwSignal::new(None),
+            multi: RwSignal::new(vec![]),
+            anchor: RwSignal::new(None),
+            bulk_prompt: RwSignal::new(None),
+            pending_bulk: RwSignal::new(None),
             yaml: RwSignal::new(None),
             now: RwSignal::new(now),
             unlock_prompt: RwSignal::new(None),
@@ -359,6 +372,7 @@ impl Store {
         self.overview_failures.set(0);
         self.table.set(None);
         self.selected.set(None);
+        self.multi.set(vec![]);
         self.images.set(HashMap::new());
         self.context.set(Some(context.clone()));
         let result = invoke::<_, ClusterInfo>("connect", &Args { context: &context }).await;
@@ -454,6 +468,7 @@ impl Store {
         self.overview.set(None);
         self.overview_error.set(None);
         self.selected.set(None);
+        self.multi.set(vec![]);
         self.namespace.set(None);
         self.context.set(None);
         self.contexts.set(vec![]);
@@ -488,6 +503,7 @@ pub fn App() -> impl IntoView {
                     store.gave_up();
                 }
                 let row = store.pending_select.with_untracked(|id| logic::pending_row(&table, id.as_deref()));
+                crate::bulk::refresh(store, &table.rows);
                 store.table.set(Some(table));
                 if let Some(row) = row {
                     store.pending_select.set(None);
@@ -654,6 +670,7 @@ pub fn App() -> impl IntoView {
         if store.needs_overview() {
             store.table.set(None);
             store.selected.set(None);
+            store.multi.set(vec![]);
             if connected {
                 spawn_local(async move {
                     let _ = invoke::<_, ()>("stop_watch", &NoArgs {}).await;
@@ -664,6 +681,8 @@ pub fn App() -> impl IntoView {
         let Some(kind) = kind.filter(|_| connected) else { return };
         store.table.set(None);
         store.selected.set(None);
+        store.multi.set(vec![]);
+        store.anchor.set(None);
         // Backend ids are sequential; anything older than the next one is stale.
         store.min_watch_id.update(|id| *id += 1);
         spawn_local(async move {
@@ -700,6 +719,7 @@ pub fn App() -> impl IntoView {
             <UnlockDialog store=store />
             <crate::delete::DeleteDialog store=store />
             <crate::workload::WorkloadDialog store=store />
+            <crate::bulk::BulkDialog store=store />
             <DiscardDialog store=store />
             <SettingsDialog store=store />
             <crate::clusters::ManageClustersDialog store=store />
@@ -856,6 +876,7 @@ fn UnlockDialog(store: Store) -> impl IntoView {
                 store.unlock_prompt.set(None);
                 store.pending_delete.set(None);
                 store.pending_workload.set(None);
+                store.pending_bulk.set(None);
                 store.pending_exec.set(None);
                 store.pending_upload.set(None);
                 store.pending_new_namespace.set(false);
@@ -883,6 +904,13 @@ fn UnlockDialog(store: Store) -> impl IntoView {
                             store.workload_prompt.set(Some(target));
                         }
                         store.pending_workload.set(None);
+                        if let Some(mut target) = store.pending_bulk.get_untracked()
+                            && target.context.name == name
+                        {
+                            target.context.unlocked = true;
+                            store.bulk_prompt.set(Some(target));
+                        }
+                        store.pending_bulk.set(None);
                         if let Some((context, target)) = store.pending_exec.get_untracked()
                             && context == name
                         {
@@ -973,6 +1001,7 @@ fn Sidebar(store: Store) -> impl IntoView {
                             title="Running port-forwards"
                             on:click=move |_| guard(store, move || {
                                 store.selected.set(None);
+                                store.multi.set(vec![]);
                                 store.traces_open.set(false);
                                 store.forwards_open.set(true);
                             })
@@ -1211,16 +1240,29 @@ fn ResourceView(store: Store) -> impl IntoView {
                                     let columns = store.table.with_untracked(|t| t.as_ref().map(|t| t.columns.clone()).unwrap_or_default());
                                     let single_ns = store.namespace.get_untracked().is_some();
                                     let id = row.id.clone();
-                                    let selected = move || store.selected.with(|s| s.as_ref().is_some_and(|s| s.id == id));
+                                    let selected = move || {
+                                        store.selected.with(|s| s.as_ref().is_some_and(|s| s.id == id))
+                                            || store.multi.with(|m| m.iter().any(|r| r.id == id))
+                                    };
                                     let clicked = row.clone();
                                     let cells = visible(&columns, single_ns)
                                         .filter_map(|(i, c)| row.cells.get(i).map(|v| cell_view(store, c.kind, v.clone())))
                                         .collect_view();
                                     view! {
-                                        <tr class:selected=selected on:click=move |_| {
-                                            let row = clicked.clone();
-                                            guard(store, move || select_row(store, row));
-                                        }>
+                                        <tr
+                                            class:selected=selected
+                                            // Shift-click would select the page's text.
+                                            on:mousedown=move |ev: web_sys::MouseEvent| {
+                                                if ev.shift_key() || ev.meta_key() || ev.ctrl_key() {
+                                                    ev.prevent_default();
+                                                }
+                                            }
+                                            on:click=move |ev: web_sys::MouseEvent| {
+                                                let how = crate::logic::bulk::Click { range: ev.shift_key(), toggle: ev.meta_key() || ev.ctrl_key() };
+                                                let shown = untrack(rows);
+                                                crate::bulk::row_click(store, clicked.clone(), how, &shown);
+                                            }
+                                        >
                                             {cells}
                                         </tr>
                                     }
@@ -1235,7 +1277,7 @@ fn ResourceView(store: Store) -> impl IntoView {
     }
 }
 
-fn cell_view(store: Store, kind: ColumnKind, value: String) -> AnyView {
+pub(crate) fn cell_view(store: Store, kind: ColumnKind, value: String) -> AnyView {
     let class = column_class(kind);
     match kind {
         ColumnKind::Age => {
@@ -1549,6 +1591,9 @@ fn open_object_now(store: Store, kind_key: &str, namespace: Option<String>, name
 }
 
 pub(crate) fn select_row(store: Store, row: ResourceRow) {
+    if store.multi.with_untracked(|m| !m.is_empty()) {
+        store.multi.set(vec![]);
+    }
     store.yaml.set(None);
     store.pod.set(None);
     store.workload.set(None);
@@ -1653,13 +1698,8 @@ const TEXT_FIELD: &str = "textarea, [contenteditable]:not([contenteditable=false
 #[component]
 fn DetailPanel(store: Store) -> impl IntoView {
     let width = crate::pane::PaneWidth::load(crate::logic::pane::DETAIL);
-    let close_now = move || {
-        guard(store, move || {
-            store.selected.set(None);
-            store.revealed.set(HashMap::new());
-            store.images.set(HashMap::new());
-        })
-    };
+    let close_now = move || guard(store, move || crate::bulk::clear(store));
+    let several = Memo::new(move |_| store.multi.with(|m| !m.is_empty()));
     let close = move |_| close_now();
     // Esc closes the panel, unless a dialog is open (Esc is the dialog's) or a
     // text field has focus. Ignoring repeats means holding Esc closes one thing.
@@ -1669,7 +1709,7 @@ fn DetailPanel(store: Store) -> impl IntoView {
             .target()
             .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
             .is_some_and(|el| el.closest(TEXT_FIELD).ok().flatten().is_some());
-        let selected = store.selected.with_untracked(Option::is_some);
+        let selected = store.selected.with_untracked(Option::is_some) || store.multi.with_untracked(|m| !m.is_empty());
         if logic::esc_closes_panel(crate::modal::is_plain_esc(&ev), crate::modal::any_open(), selected, in_field) {
             close_now();
         }
@@ -1690,7 +1730,13 @@ fn DetailPanel(store: Store) -> impl IntoView {
         }
     };
     view! {
-        {move || store.selected.get().map(|row| {
+        {move || several.get().then(|| view! {
+            <crate::pane::PaneResizer pane=width label="details" />
+            <aside class="detail" style=move || width.style()>
+                <crate::bulk::BulkPanel store=store close=Callback::new(move |()| close_now()) />
+            </aside>
+        })}
+        {move || store.selected.get().filter(|_| !several.get()).map(|row| {
             let has_details = selected_has_details(store);
             view! {
                 <crate::pane::PaneResizer pane=width label="details" />

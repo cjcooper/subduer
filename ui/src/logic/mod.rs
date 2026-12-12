@@ -4,6 +4,7 @@ pub mod about;
 pub mod add_cluster;
 pub mod app;
 pub mod browser;
+pub mod bulk;
 pub mod capture;
 pub mod chart;
 pub mod clusters;

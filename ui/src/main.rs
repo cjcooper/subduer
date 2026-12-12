@@ -4,6 +4,7 @@ mod clusters;
 mod context_picker;
 mod app;
 mod browser;
+mod bulk;
 mod capture;
 mod chart;
 mod columns;
