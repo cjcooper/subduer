@@ -68,7 +68,8 @@ pub(crate) fn clear(store: Store) {
 }
 
 /// A new table arrived: the selected rows get their new cells, and the ones
-/// it no longer lists drop out. One left is selected on its own.
+/// it no longer lists drop out. One left is selected on its own, unless the
+/// dialog is still working through them.
 pub(crate) fn refresh(store: Store, rows: &[ResourceRow]) {
     if store.multi.with_untracked(Vec::is_empty) {
         return;
@@ -76,7 +77,7 @@ pub(crate) fn refresh(store: Store, rows: &[ResourceRow]) {
     let kept = store.multi.with_untracked(|m| logic::refresh(m, rows));
     match kept.len() {
         0 => store.multi.set(vec![]),
-        1 => select_row(store, kept.into_iter().next().expect("one row")),
+        1 if store.bulk_prompt.with_untracked(Option::is_none) => select_row(store, kept.into_iter().next().expect("one row")),
         _ => {
             if store.multi.with_untracked(|m| *m != kept) {
                 store.multi.set(kept);
@@ -197,7 +198,13 @@ pub fn BulkDialog(store: Store) -> impl IntoView {
             outcomes.set(vec![Outcome::Waiting; t.rows.len()]);
         }
     });
-    let set = move |i: usize, o: Outcome| outcomes.update(|v| v[i] = o);
+    let set = move |i: usize, o: Outcome| {
+        outcomes.update(|v| {
+            if let Some(slot) = v.get_mut(i) {
+                *slot = o;
+            }
+        })
+    };
 
     move || {
         store.bulk_prompt.get().map(|target| {
@@ -234,6 +241,9 @@ pub fn BulkDialog(store: Store) -> impl IntoView {
                             // They're gone; the table drops them when the watch catches up.
                             let gone = succeeded(&target.rows, &results);
                             store.multi.update(|m| m.retain(|r| !gone.contains(&r.id)));
+                            if store.selected.with_untracked(|s| s.as_ref().is_some_and(|s| gone.contains(&s.id))) {
+                                store.selected.set(None);
+                            }
                             if store.multi.with_untracked(Vec::len) == 1 {
                                 let last = store.multi.get_untracked().remove(0);
                                 select_row(store, last);
