@@ -14,10 +14,10 @@ const CMD_SHIFT: Click = Click { range: true, toggle: true };
 
 #[test]
 fn only_workloads_jobs_and_releases_allow_several() {
-    for (g, k) in [("apps", "Deployment"), ("apps", "StatefulSet"), ("batch", "Job"), ("batch", "CronJob"), ("helm.sh", "Release")] {
+    for (g, k) in [("apps", "Deployment"), ("apps", "StatefulSet"), ("apps", "DaemonSet"), ("batch", "Job"), ("batch", "CronJob"), ("helm.sh", "Release")] {
         assert!(multi_select(&kind(g, k)), "{g}/{k}");
     }
-    for (g, k) in [("", "Pod"), ("apps", "DaemonSet"), ("", "ConfigMap"), ("acme.io", "Deployment")] {
+    for (g, k) in [("", "Pod"), ("apps", "ReplicaSet"), ("", "ConfigMap"), ("acme.io", "Deployment")] {
         assert!(!multi_select(&kind(g, k)), "{g}/{k}");
     }
 }
@@ -104,6 +104,8 @@ fn ops_follow_the_kind_and_the_allowed_verbs() {
         (release.clone(), &["list"]),
     ]);
     assert_eq!(ops_for(&deploy, Some(&all)), vec![BulkOp::Restart, BulkOp::Delete]);
+    let ds = kind("apps", "DaemonSet");
+    assert_eq!(ops_for(&ds, Some(&cluster(vec![(ds.clone(), &["patch", "delete"])]))), vec![BulkOp::Restart, BulkOp::Delete]);
     assert_eq!(ops_for(&cron, Some(&all)), vec![BulkOp::Run, BulkOp::Delete]);
     assert_eq!(ops_for(&job, Some(&all)), vec![BulkOp::Delete]);
     // Helm uses your own credentials: always offered.

@@ -1,5 +1,5 @@
-//! Several rows selected at once (Deployments, StatefulSets, Jobs, CronJobs,
-//! Helm releases): how clicks change the selection, the detail pane that
+//! Several rows selected at once (Deployments, StatefulSets, DaemonSets,
+//! Jobs, CronJobs, Helm releases): how clicks change the selection, the detail pane that
 //! lists them with the actions they share, and the dialog that runs one
 //! action on each, one after another. Gated like the single-object actions;
 //! deleting needs the count typed. The logic lives in [`crate::logic::bulk`].

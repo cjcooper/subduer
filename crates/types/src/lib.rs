@@ -1014,6 +1014,12 @@ pub fn is_scalable_workload(kind: &KindRef) -> bool {
     matches!((kind.group.as_str(), kind.kind.as_str()), ("apps", "Deployment" | "StatefulSet"))
 }
 
+/// Kinds that get Restart: the scalable ones, and DaemonSets (one pod per
+/// node, so nothing to scale).
+pub fn is_restartable_workload(kind: &KindRef) -> bool {
+    is_scalable_workload(kind) || matches!((kind.group.as_str(), kind.kind.as_str()), ("apps", "DaemonSet"))
+}
+
 /// Kinds that get Suspend/Resume.
 pub fn is_batch_workload(kind: &KindRef) -> bool {
     matches!((kind.group.as_str(), kind.kind.as_str()), ("batch", "Job" | "CronJob"))

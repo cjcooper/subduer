@@ -1,4 +1,4 @@
-// Selecting several rows and acting on them together. Query: kind=deploy|sts|cron|job|release|pod (default deploy),
+// Selecting several rows and acting on them together. Query: kind=deploy|sts|ds|cron|job|release|pod (default deploy),
 // clicks=<steps> (comma-separated row indexes: `2` a plain click, `s2` shift-click, `c2` ⌘-click; one every 300 ms),
 // op=restart|run|delete (the panel's button), typed=<text> (into the confirm field), go=1, fail=<name> (that object's
 // change fails), stop=1 (Stop once the first change is running; changes take 400 ms each), gone=1 (deleted rows leave
@@ -18,12 +18,13 @@
   const kinds = [
     k('apps', 'Deployment', 'deployments', ['list', 'watch', 'get', 'patch', 'delete'], 'Workloads'),
     k('apps', 'StatefulSet', 'statefulsets', ['list', 'watch', 'get', 'patch', 'delete'], 'Workloads'),
+    k('apps', 'DaemonSet', 'daemonsets', ['list', 'watch', 'get', 'patch', 'delete'], 'Workloads'),
     k('batch', 'CronJob', 'cronjobs', ['list', 'watch', 'get', 'patch', 'delete'], 'Workloads'),
     k('batch', 'Job', 'jobs', ['list', 'watch', 'get', 'create', 'patch', 'delete'], 'Workloads'),
     k('', 'Pod', 'pods', ['list', 'watch', 'get', 'delete'], 'Workloads'),
     k('helm.sh', 'Release', 'releases', ['list', 'watch', 'get'], 'Helm'),
   ];
-  const names = { Deployment: ['api', 'cart', 'search', 'web'], StatefulSet: ['db', 'kafka', 'redis'], CronJob: ['backup', 'nightly', 'report', 'sync'],
+  const names = { Deployment: ['api', 'cart', 'search', 'web'], StatefulSet: ['db', 'kafka', 'redis'], DaemonSet: ['agent', 'fluentd', 'node-exporter'], CronJob: ['backup', 'nightly', 'report', 'sync'],
     Job: ['migrate-1', 'migrate-2', 'seed'], Pod: ['api-1', 'api-2', 'web-1'], Release: ['acme-api', 'acme-web', 'redis'] };
   const ago = (s) => new Date(Date.now() - s * 1000).toISOString();
   let gone = [];
@@ -55,7 +56,7 @@
     } },
     event: { listen: async (n, cb) => { (listeners[n] = listeners[n] || []).push(cb); return () => {}; } },
   };
-  const which = { deploy: ['Workloads', 'Deployment'], sts: ['Workloads', 'StatefulSet'], cron: ['Workloads', 'CronJob'], job: ['Workloads', 'Job'], pod: ['Workloads', 'Pod'], release: ['Helm', 'Release'] }[params.get('kind') || 'deploy'];
+  const which = { deploy: ['Workloads', 'Deployment'], sts: ['Workloads', 'StatefulSet'], ds: ['Workloads', 'DaemonSet'], cron: ['Workloads', 'CronJob'], job: ['Workloads', 'Job'], pod: ['Workloads', 'Pod'], release: ['Helm', 'Release'] }[params.get('kind') || 'deploy'];
   setTimeout(() => [...document.querySelectorAll('.kind-section-title')].find((b) => b.textContent.trim() === which[0])?.click(), 600);
   setTimeout(() => [...document.querySelectorAll('button.kind')].find((b) => b.textContent.trim() === which[1])?.click(), 1000);
   const rows = () => [...document.querySelectorAll('table.resources:not(.bulk-rows) tbody tr')];

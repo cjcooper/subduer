@@ -178,6 +178,7 @@ fn button_titles_mention_the_lock() {
 fn has_ops_for_workloads_and_changeable_kinds() {
     for (g, k) in [
         ("apps", "Deployment"),
+        ("apps", "DaemonSet"),
         ("batch", "CronJob"),
         ("external-secrets.io", "ExternalSecret"),
         ("keda.sh", "ScaledJob"),
@@ -261,6 +262,15 @@ fn ops_for_scalable_workloads() {
     assert!(ops_for(&d, &r, None, &None, &None).is_empty());
     let c = cluster(&[("apps", "Deployment", "patch")]);
     assert_eq!(ops_for(&d, &r, Some(&c), &None, &None), [Op::Restart, Op::Scale]);
+}
+
+#[test]
+fn ops_for_daemonsets_restart_only() {
+    let r = row(Some("shop"), "agent");
+    let ds = kind("apps", "DaemonSet");
+    assert!(ops_for(&ds, &r, None, &None, &None).is_empty());
+    let c = cluster(&[("apps", "DaemonSet", "patch")]);
+    assert_eq!(ops_for(&ds, &r, Some(&c), &None, &None), [Op::Restart]);
 }
 
 #[test]
@@ -718,6 +728,7 @@ fn restart_notes() {
         restart_note(&kind("apps", "Deployment")),
         "New pods replace the current ones following its rollout strategy."
     );
+    assert_eq!(restart_note(&kind("apps", "DaemonSet")), "Its pod on each node is replaced following its update strategy.");
 }
 
 #[test]

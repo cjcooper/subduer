@@ -3,7 +3,7 @@
 //! Delete. Only the kinds where that makes sense allow it.
 
 use serde::Serialize;
-use subduer_types::{ClusterInfo, ContextInfo, KindRef, ResourceRow, is_scalable_workload};
+use subduer_types::{ClusterInfo, ContextInfo, KindRef, ResourceRow, is_restartable_workload};
 
 use crate::logic::delete::allows;
 use crate::logic::prefs::Desktop;
@@ -12,7 +12,7 @@ use crate::logic::prefs::Desktop;
 pub(crate) fn multi_select(kind: &KindRef) -> bool {
     matches!(
         (kind.group.as_str(), kind.kind.as_str()),
-        ("apps", "Deployment" | "StatefulSet") | ("batch", "Job" | "CronJob") | ("helm.sh", "Release")
+        ("apps", "Deployment" | "StatefulSet" | "DaemonSet") | ("batch", "Job" | "CronJob") | ("helm.sh", "Release")
     )
 }
 
@@ -112,7 +112,7 @@ impl BulkOp {
 pub(crate) fn ops_for(kind: &KindRef, cluster: Option<&ClusterInfo>) -> Vec<BulkOp> {
     let kinds = cluster.map_or(&[][..], |c| &c.kinds[..]);
     let mut ops = Vec::new();
-    if is_scalable_workload(kind) && allows(kinds, kind, "patch") {
+    if is_restartable_workload(kind) && allows(kinds, kind, "patch") {
         ops.push(BulkOp::Restart);
     }
     if kind.group == "batch" && kind.kind == "CronJob" && kinds.iter().any(|k| k.kind.key() == "batch/Job" && k.verbs.iter().any(|v| v == "create")) {

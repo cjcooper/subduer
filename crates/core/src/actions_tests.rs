@@ -77,11 +77,31 @@ async fn restart_stamps_the_pod_template() {
 }
 
 #[tokio::test]
+async fn restart_stamps_a_daemonset_too() {
+    let api = MockApi::new();
+    let path = "/apis/apps/v1/namespaces/shop/daemonsets/agent";
+    api.on("PATCH", path, object("apps/v1", "DaemonSet", Some("shop"), "agent", json!({})));
+    let ds = kind("apps", "v1", "DaemonSet", "daemonsets", true);
+    restart(&api.client(), &unlocked(), "acme-uat", &ds, "shop", "agent", false).await.unwrap();
+    let call = only_call(&api, "PATCH", path);
+    assert!(call.json()["spec"]["template"]["metadata"]["annotations"][RESTARTED_AT].is_string());
+}
+
+#[tokio::test]
 async fn restart_refuses_other_kinds() {
     let api = MockApi::new();
+    let rs = kind("apps", "v1", "ReplicaSet", "replicasets", true);
+    let err = restart(&api.client(), &unlocked(), "acme-uat", &rs, "shop", "web-abc", false).await.unwrap_err();
+    assert!(matches!(&err, Error::Message(m) if m == "ReplicaSet can't be restarted here"), "{err}");
+    assert!(api.calls().is_empty());
+}
+
+#[tokio::test]
+async fn scale_still_refuses_a_daemonset() {
+    let api = MockApi::new();
     let ds = kind("apps", "v1", "DaemonSet", "daemonsets", true);
-    let err = restart(&api.client(), &unlocked(), "acme-uat", &ds, "shop", "agent", false).await.unwrap_err();
-    assert!(matches!(&err, Error::Message(m) if m == "DaemonSet can't be restarted or scaled here"), "{err}");
+    let err = scale(&api.client(), &unlocked(), "acme-uat", &ds, "shop", "agent", 2, false).await.unwrap_err();
+    assert!(matches!(&err, Error::Message(m) if m == "DaemonSet can't be scaled here"), "{err}");
     assert!(api.calls().is_empty());
 }
 

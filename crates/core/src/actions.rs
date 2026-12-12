@@ -9,7 +9,9 @@ use serde_json::json;
 
 use crate::cluster::dynamic_api;
 use crate::safety::SafetyGate;
-use crate::types::{DataChange, KindRef, Replicas, has_editable_data, is_batch_workload, is_scalable_workload};
+use crate::types::{
+    DataChange, KindRef, Replicas, has_editable_data, is_batch_workload, is_restartable_workload, is_scalable_workload,
+};
 use crate::{Error, Result};
 
 /// The annotation `kubectl rollout restart` sets on the pod template.
@@ -52,7 +54,9 @@ pub async fn restart(
     name: &str,
     dry_run: bool,
 ) -> Result<()> {
-    ensure_scalable(kind)?;
+    if !is_restartable_workload(kind) {
+        return Err(Error::Message(format!("{} can't be restarted here", kind.kind)));
+    }
     if !dry_run {
         gate.ensure_writable(context)?;
     }
@@ -347,7 +351,7 @@ fn ensure_scalable(kind: &KindRef) -> Result<()> {
     if is_scalable_workload(kind) {
         Ok(())
     } else {
-        Err(Error::Message(format!("{} can't be restarted or scaled here", kind.kind)))
+        Err(Error::Message(format!("{} can't be scaled here", kind.kind)))
     }
 }
 

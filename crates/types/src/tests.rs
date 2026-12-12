@@ -133,6 +133,8 @@ fn kind_predicates() {
     for k in [&deploy, &sts] {
         assert!(is_scalable_workload(k) && has_workload_details(k) && has_workload_logs(k));
     }
+    assert!(is_restartable_workload(&deploy) && is_restartable_workload(&sts) && is_restartable_workload(&ds));
+    assert!(!is_scalable_workload(&ds) && !is_restartable_workload(&rs) && !is_restartable_workload(&job));
     for k in [&job, &cron] {
         assert!(is_batch_workload(k) && has_workload_details(k) && !is_scalable_workload(k));
     }

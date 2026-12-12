@@ -1,5 +1,5 @@
 //! Changes confirmed in one dialog: Restart and Scale for Deployments and
-//! StatefulSets, Run now for CronJobs, Suspend/Resume for Jobs and CronJobs,
+//! StatefulSets (Restart only for DaemonSets), Run now for CronJobs, Suspend/Resume for Jobs and CronJobs,
 //! Edit range for HPAs, ScaledObjects and ScaledJobs, Pause/Resume for
 //! ScaledObjects and ScaledJobs, saving a ConfigMap's or Secret's edited
 //! data, and Force sync for ExternalSecrets and ClusterExternalSecrets.

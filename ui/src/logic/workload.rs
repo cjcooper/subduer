@@ -5,7 +5,7 @@
 use serde::Serialize;
 use subduer_types::{
     ClusterInfo, ContextInfo, DataChange, KindRef, ObjectDetails, Replicas, ResourceRow, WorkloadDetails, can_force_sync,
-    has_workload_details, is_keda_scaler, is_scalable_workload,
+    has_workload_details, is_keda_scaler, is_restartable_workload, is_scalable_workload,
 };
 
 /// A signal's value: not loaded yet, loaded, or failed.
@@ -224,6 +224,7 @@ pub(crate) fn target_for(context: ContextInfo, kind: KindRef, row: &ResourceRow,
 /// Kinds that may get workload buttons.
 pub(crate) fn has_ops(k: &KindRef) -> bool {
     has_workload_details(k)
+        || is_restartable_workload(k)
         || can_force_sync(k)
         || is_keda_scaler(k)
         || matches!(
@@ -285,6 +286,11 @@ pub(crate) fn ops_for(
     } else if is_scalable_workload(kind) {
         if patch {
             ops.extend([Op::Restart, Op::Scale]);
+        }
+    } else if is_restartable_workload(kind) {
+        // A DaemonSet runs one pod per node: nothing to scale.
+        if patch {
+            ops.push(Op::Restart);
         }
     } else {
         if kind.kind == "CronJob" && allowed(cluster, "batch/Job", "create") {
@@ -675,6 +681,8 @@ pub(crate) fn suspend_note(kind: &KindRef, suspend: bool) -> &'static str {
 pub(crate) fn restart_note(kind: &KindRef) -> &'static str {
     if kind.kind == "StatefulSet" {
         "Its pods are replaced one at a time, highest ordinal first."
+    } else if kind.kind == "DaemonSet" {
+        "Its pod on each node is replaced following its update strategy."
     } else {
         "New pods replace the current ones following its rollout strategy."
     }
