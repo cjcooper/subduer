@@ -61,7 +61,7 @@ pub fn FolderBrowser(
                 <div class="browser-chips"><span class="muted">"Writable:"</span>{chips}</div>
             </Show>
             {move || match listing.get() {
-                None => view! { <p class="muted browser-msg">"Reading the container's folders…"</p> }.into_any(),
+                None => view! { <p class="muted loading browser-msg">"Reading the container's folders…"</p> }.into_any(),
                 Some(Err(e)) => view! { <p class="warn browser-msg">{e}</p> }.into_any(),
                 Some(Ok(l)) => {
                     let parent = folder_of(&l.path);

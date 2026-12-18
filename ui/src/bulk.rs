@@ -311,7 +311,7 @@ pub fn BulkDialog(store: Store) -> impl IntoView {
                     <div class="modal-actions">
                         {move || if busy.get() {
                             view! {
-                                <button prop:disabled=move || stop.get() on:click=move |_| stop.set(true)>
+                                <button class:loading=move || stop.get() prop:disabled=move || stop.get() on:click=move |_| stop.set(true)>
                                     {move || if stop.get() { "Stopping…" } else { "Stop" }}
                                 </button>
                             }.into_any()

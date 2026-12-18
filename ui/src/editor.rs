@@ -381,7 +381,7 @@ pub fn EditorApp(label: String) -> impl IntoView {
                 <div class="editor-actions">
                     <button class="btn small" title="Load the current version from the cluster" on:click=move |_| reload()>"Reload"</button>
                     <button class="btn small" on:click=move |_| cancel()>"Cancel"</button>
-                    <button
+                    <button class:loading=move || busy.get()
                         class="btn small primary"
                         title="Save (⌘S)"
                         prop:disabled=move || busy.get() || session.with(|s| !matches!(s, Some(Ok(_))))
@@ -476,7 +476,7 @@ fn EditorModal(
                         })}
                         <div class="modal-actions">
                             <button prop:disabled=move || busy.get() on:click=move |_| close()>"Back to editing"</button>
-                            <button class="primary" prop:disabled=move || !ok() on:click=move |_| on_commit.run(())>
+                            <button class:loading=move || busy.get() class="primary" prop:disabled=move || !ok() on:click=move |_| on_commit.run(())>
                                 {move || if busy.get() { "Saving…" } else { "Save" }}
                             </button>
                         </div>

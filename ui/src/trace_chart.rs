@@ -74,7 +74,7 @@ pub(crate) fn TraceChart(
 
     move || {
         let Some(s) = series.get() else {
-            return view! { <div class="tchart-wrap"><div class="tchart empty">"Loading…"</div></div> }.into_any();
+            return view! { <div class="tchart-wrap"><div class="tchart empty loading">"Loading…"</div></div> }.into_any();
         };
         let Some(c) = chart(&s, measure) else {
             return view! { <div class="tchart-wrap"><div class="tchart empty">"No data in this span"</div></div> }.into_any();

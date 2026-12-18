@@ -251,7 +251,7 @@ pub fn ManageClustersDialog(store: Store) -> impl IntoView {
     move || {
         store.clusters_open.get().then(|| {
             let body = move || match list.get() {
-                None => view! { <p class="muted">"Reading the kubeconfig…"</p> }.into_any(),
+                None => view! { <p class="muted loading">"Reading the kubeconfig…"</p> }.into_any(),
                 Some(Err(e)) => view! { <pre class="warn add-cluster-error">{e}</pre> }.into_any(),
                 Some(Ok(l)) if l.contexts.is_empty() => {
                     view! { <p class="muted cluster-empty">"No clusters in your kubeconfig yet. Add one to get started."</p> }.into_any()

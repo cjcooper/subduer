@@ -414,7 +414,7 @@ pub fn WorkloadDialog(store: Store) -> impl IntoView {
                     view! {
                         <p>"Scale "{what}"."</p>
                         {move || match current.get() {
-                            None if error.with(Option::is_none) => view! { <p class="muted">"Reading replicas…"</p> }.into_any(),
+                            None if error.with(Option::is_none) => view! { <p class="muted loading">"Reading replicas…"</p> }.into_any(),
                             None => ().into_any(),
                             Some(r) => view! {
                                 <p class="muted">{replicas_text(r)}</p>

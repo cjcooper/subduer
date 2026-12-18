@@ -83,7 +83,7 @@ pub fn Overview(store: Store) -> impl IntoView {
         {move || store.overview_error.get().map(|e| view! { <div class="warn">{e}</div> })}
         <div class="overview" class:stale=move || store.overview_loading.get() && store.overview.with(Option::is_some)>
             {move || match store.overview.get() {
-                None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                 Some(o) => {
                     let namespaces = store.cluster.with(|c| c.as_ref().map_or(0, |c| c.namespaces.len()));
                     view! { <OverviewBody o=o namespaces=namespaces store=store /> }.into_any()
@@ -99,7 +99,7 @@ pub fn RefreshStatus(store: Store) -> impl IntoView {
     let updated = move || logic::updated(store.overview_at.get(), store.now.get());
     view! {
         <span class="muted">{updated}</span>
-        <button
+        <button class:loading=move || store.overview_loading.get()
             class="btn"
             prop:disabled=move || store.overview_loading.get()
             on:click=move |_| {
@@ -119,7 +119,7 @@ pub fn NodePage(store: Store) -> impl IntoView {
             {move || {
                 let filter = store.row_filter.get();
                 match store.overview.get() {
-                    None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                    None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                     Some(o) => {
                         let nodes = logic::filter_nodes(o.nodes, &filter);
                         view! { <NodeTable nodes=nodes metrics=o.metrics_available store=store selectable=true /> }.into_any()

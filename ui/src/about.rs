@@ -64,7 +64,7 @@ pub fn AboutApp() -> impl IntoView {
     view! {
         <div class="about-app">
             {move || match info.get() {
-                None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                 Some(Err(e)) => view! { <div class="warn">{e}</div> }.into_any(),
                 Some(Ok(info)) => view! { <About info=info /> }.into_any(),
             }}

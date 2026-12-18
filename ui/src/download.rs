@@ -152,7 +152,7 @@ pub fn DownloadDialog(store: Store) -> impl IntoView {
                         {move || error.get().map(|e| view! { <p class="warn">{e}</p> })}
                         <div class="modal-actions">
                             <button on:click=move |_| close()>"Cancel"</button>
-                            <button class="primary" prop:disabled=move || downloading || !is_file() on:click=move |_| download()>
+                            <button class:loading=downloading class="primary" prop:disabled=move || downloading || !is_file() on:click=move |_| download()>
                                 {if downloading { "Downloading…" } else { "Download" }}
                             </button>
                         </div>

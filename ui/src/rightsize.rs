@@ -116,7 +116,7 @@ pub(crate) fn ApplyDialog(store: Store) -> impl IntoView {
                 let preview = move || previews.with(|p| p.get(i).cloned().flatten());
                 let outcome = move || outcomes.with(|o| o.get(i).cloned().flatten());
                 let body = move || match preview() {
-                    None => view! { <p class="muted small">"Checking with the server…"</p> }.into_any(),
+                    None => view! { <p class="muted loading small">"Checking with the server…"</p> }.into_any(),
                     Some(Err(e)) => view! { <p class="warn-text">{e}</p> }.into_any(),
                     Some(Ok(p)) => {
                         let rows = p

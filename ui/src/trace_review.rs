@@ -257,7 +257,7 @@ fn NoteBox(store: Store, key: Option<TraceKey>, text: Option<String>, label: &'s
                             error.set(None);
                             stop();
                         }>"Cancel"</button>
-                        <button class="btn small primary" prop:disabled=move || busy.get() on:click=save>
+                        <button class:loading=move || busy.get() class="btn small primary" prop:disabled=move || busy.get() on:click=save>
                             {move || if busy.get() { "Saving…" } else { "Save note" }}
                         </button>
                     </div>
@@ -521,7 +521,7 @@ fn ReviewView(store: Store) -> impl IntoView {
                 <button class="btn small" on:click=reveal_file>{crate::prefs::reveal_label()}</button>
             </div>
             {move || match store.review.get() {
-                None => view! { <p class="muted pad">"Reading the trace…"</p> }.into_any(),
+                None => view! { <p class="muted loading pad">"Reading the trace…"</p> }.into_any(),
                 Some(Err(e)) => view! { <div class="warn">{e}</div> }.into_any(),
                 Some(Ok(r)) => view! {
                     {header}
