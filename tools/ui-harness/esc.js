@@ -4,7 +4,7 @@
 // esc=<ms>: at that time.
 // eschold=1: a repeat follows, as when the key is held.
 // escfrom=field: from the dialog's text field, or the page's first one when
-// no dialog is open; escfrom=select: from the page's first dropdown;
+// no dialog is open; escfrom=select: from the page's first dropdown (closed);
 // otherwise from the page body.
 // Writes "esc-report before: … after: …" (top dialog's heading, whether the
 // detail panel shows) into the page text 500 ms after the key.
@@ -22,7 +22,7 @@
     const dialogs = document.querySelectorAll('.modal-backdrop');
     const scope = dialogs[dialogs.length - 1] || document;
     const from = params.get('escfrom');
-    const field = from === 'select' ? document.querySelector('select') : from === 'field' && scope.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]), textarea');
+    const field = from === 'select' ? document.querySelector('.dropdown-button, .context-button') : from === 'field' && scope.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]), textarea');
     const target = field || document.body;
     if (field) field.focus();
     target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

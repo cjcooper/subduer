@@ -13,6 +13,7 @@ pub mod compare;
 pub mod context_picker;
 pub mod delete;
 pub mod download;
+pub mod dropdown;
 pub mod editor;
 pub mod exec;
 pub mod find;

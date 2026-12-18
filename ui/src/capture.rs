@@ -11,6 +11,7 @@ use serde::Serialize;
 use subduer_types::{CapturePhase, CaptureRequest, CaptureSession, CaptureUpdate, ResourceRow};
 
 use crate::app::Store;
+use crate::dropdown::{Choice, Dropdown};
 use crate::logic::capture::{
     Choices, DURATIONS, HEADERS, TABLE, count_badge, file_name, flagged, image_text, label_in, minutes, phase_class, pod_ports, port_choice, progress,
     progress_attrs, rows, running, status_text, stop_button, totals_text, version_counts, way, where_text,
@@ -141,13 +142,17 @@ pub(crate) fn CaptureDialog(store: Store) -> impl IntoView {
                         on:input=move |ev| image.set(event_target_value(&ev)) />
                 </label>
                 <p class="muted small">"Any image with tcpdump and timeout, e.g. netshoot. Remembered for this context."</p>
-                <label class="field capture-field">
-                    "For"
-                    <select prop:disabled=move || busy.get() on:change=move |ev| if let Ok(s) = event_target_value(&ev).parse() { secs.set(s) }>
-                        {DURATIONS.map(|s| view! { <option value=s.to_string() selected=move || secs.get() == s>{minutes(s)}</option> }).collect_view()}
-                    </select>
+                <div class="field capture-field">
+                    <span aria-hidden="true">"For"</span>
+                    <Dropdown
+                        label="For"
+                        choices=DURATIONS.map(|s| Choice::new(s.to_string(), minutes(s))).to_vec()
+                        value=Signal::derive(move || secs.get().to_string())
+                        disabled=busy
+                        on_pick=move |v: String| if let Ok(s) = v.parse() { secs.set(s) }
+                    />
                     <span class="muted small">"or until Stop"</span>
-                </label>
+                </div>
                 <div class="capture-choices" role="radiogroup" aria-label="Traffic">
                     <span class="capture-choices-title">"Traffic"</span>
                     {option("all".into(), "All traffic (TCP)".into(), Some("Every TCP connection in and out of the pod."))}

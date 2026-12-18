@@ -11,6 +11,7 @@ use serde::Serialize;
 use subduer_types::{ResourceRow, TraceEnd, TraceScope, TraceStatus, TraceSummary, TraceTargets};
 
 use crate::app::Store;
+use crate::dropdown::{Choice, Dropdown, plain};
 pub(crate) use crate::logic::trace::Draft;
 use crate::logic::trace::{
     Level, duration_text, every_text, file_name, holds_text, indicator_text, indicator_title, needs_attention, open_blocked, pull_text, pulled_text, pulls_text,
@@ -307,21 +308,17 @@ fn StartForm(store: Store, close: Callback<()>) -> impl IntoView {
     };
 
     let namespace_picker = move || {
-        let current = draft().map(|d| d.namespace).unwrap_or_default();
         view! {
-            <label class="field trace-ns">
-                "Namespace"
-                <select on:change=move |ev| {
-                    let ns = event_target_value(&ev);
-                    edit(&|d| d.set_namespace(&ns));
-                }>
-                    <option value="" selected=current.is_empty() disabled=true>"Choose…"</option>
-                    {namespaces().into_iter().map(|ns| {
-                        let selected = ns == current;
-                        view! { <option value=ns.clone() selected=selected>{ns.clone()}</option> }
-                    }).collect_view()}
-                </select>
-            </label>
+            <div class="field trace-ns">
+                <span aria-hidden="true">"Namespace"</span>
+                <Dropdown
+                    label="Namespace"
+                    placeholder="Choose…"
+                    choices=Signal::derive(move || plain(namespaces()))
+                    value=Signal::derive(move || draft().map(|d| d.namespace).unwrap_or_default())
+                    on_pick=move |ns: String| edit(&|d| d.set_namespace(&ns))
+                />
+            </div>
         }
     };
 
@@ -443,19 +440,19 @@ fn StartForm(store: Store, close: Callback<()>) -> impl IntoView {
             </div>
             <div class="trace-targets">{targets_view}</div>
             <div class="trace-every">
-                <label class="field">
-                    "Pull from Prometheus every"
-                    <select prop:disabled=move || busy.get() on:change=move |ev| {
-                        if let Ok(secs) = event_target_value(&ev).parse() {
+                <div class="field">
+                    <span aria-hidden="true">"Pull from Prometheus every"</span>
+                    <Dropdown
+                        label="Pull from Prometheus every"
+                        choices=subduer_types::TRACE_PULL_EVERY_CHOICES.map(|secs| Choice::new(secs.to_string(), every_text(secs))).to_vec()
+                        value=Signal::derive(move || every.get().to_string())
+                        disabled=busy
+                        on_pick=move |v: String| if let Ok(secs) = v.parse() {
                             every.set(secs);
                             crate::prefs::save_pull_every(secs);
                         }
-                    }>
-                        {subduer_types::TRACE_PULL_EVERY_CHOICES.map(|secs| view! {
-                            <option value=secs.to_string() selected=move || every.get() == secs>{every_text(secs)}</option>
-                        }).collect_view()}
-                    </select>
-                </label>
+                    />
+                </div>
                 <span class="muted small">"Less often asks the cluster less; stopping always pulls the rest."</span>
             </div>
             {move || error.get().map(|e| view! { <p class="warn-text">{e}</p> })}

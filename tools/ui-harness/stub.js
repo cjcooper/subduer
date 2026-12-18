@@ -148,10 +148,7 @@
     if (f) setTimeout(() => radio(f === 'port' ? /Inbound to port/ : /Custom filter/)?.click(), 3000);
     if (params.get('caphs') === '0') setTimeout(() => document.querySelector('.capture-handshakes input')?.click(), 3100);
     if (params.get('capexpr')) setTimeout(() => typeIn(document.querySelector('.capture-modal .confirm-input'), params.get('capexpr')), 3200);
-    if (params.get('capsecs')) setTimeout(() => {
-      const s = document.querySelector('.capture-field select');
-      if (s) { s.value = params.get('capsecs'); s.dispatchEvent(new Event('change', { bubbles: true })); }
-    }, 3200);
+    if (params.get('capsecs')) setTimeout(() => pickDropdown('.capture-field .dropdown', params.get('capsecs')), 3200);
     if (params.get('capname')) setTimeout(() => typeIn([...document.querySelectorAll('.capture-modal .confirm-input')].pop(), ctxName), 3300);
     if (params.get('capgo')) setTimeout(() => [...document.querySelectorAll('.capture-modal button')].find((b) => b.textContent === 'Save as and start…')?.click(), 3500);
   }

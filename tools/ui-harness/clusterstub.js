@@ -109,11 +109,12 @@
   const type = (sel, value) => {
     const el = typeof sel === 'string' ? document.querySelector(sel) : sel;
     if (!el) return;
+    if (el.classList.contains('dropdown')) return pickDropdown(el, value);
     el.value = value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   };
-  const field = (label) => [...document.querySelectorAll('.form-field')].find((f) => f.querySelector('.form-label')?.textContent.trim().startsWith(label))?.querySelector('input, textarea, select');
+  const field = (label) => [...document.querySelectorAll('.form-field')].find((f) => f.querySelector('.form-label')?.textContent.trim().startsWith(label))?.querySelector('input, textarea, .dropdown');
   const at = (ms, f) => setTimeout(f, ms);
   if (!params.get('closed')) at(600, () => emit('open-manage-clusters', null));
   if (params.get('gone')) at(1000, () => {
@@ -131,7 +132,18 @@
     const button = document.querySelector('.context-button');
     if (params.get('menu') || params.get('ctx')) button?.click();
     if (params.get('ctx')) [...document.querySelectorAll('.context-option')].find((o) => o.querySelector('.context-name')?.textContent === params.get('ctx'))?.click();
-    for (const key of (params.get('keys') || '').split(',').filter(Boolean)) button?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    // Each key goes to whatever has focus in the menu (the filter field once
+    // it's open), a moment apart; a letter the app lets through is typed.
+    const keys = (params.get('keys') || '').split(',').filter(Boolean).map((k) => (k === 'Space' ? ' ' : k));
+    keys.forEach((key, n) => at(60 * (n + 1), () => {
+      const focused = document.activeElement;
+      const target = focused && focused.closest('.context-picker') ? focused : button;
+      const typed = target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      if (typed && key.length === 1 && target.tagName === 'INPUT') {
+        target.value += key;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }));
     if (params.get('outside')) document.querySelector('.sidebar, main, body').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
   });
   if (manage) {

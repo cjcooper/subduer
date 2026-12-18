@@ -12,6 +12,7 @@ use leptos::task::spawn_local;
 use subduer_types::{ContextInfo, KindRef, Replicas, ResourceRow, is_keda_scaler};
 
 use crate::app::Store;
+use crate::dropdown::{Choice, Dropdown};
 use crate::logic::workload::{
     Choices, Form, Prefill, after_success, button_title, can_confirm, cancel_label, change, chose_failed, confirm_class,
     confirm_label, current_revision, force_sync_note, force_sync_text, grows, has_ops, helm_note, helm_release, history,
@@ -348,22 +349,16 @@ pub fn WorkloadDialog(store: Store) -> impl IntoView {
                 }
                 Op::Rollback => {
                     let revisions = store.object.with_untracked(|o| history(o, &name));
-                    let options = revisions
-                        .iter()
-                        .skip(1)
-                        .map(|r| view! { <option value=r.0.to_string()>{revision_label(r)}</option> })
-                        .collect_view();
+                    let choices: Vec<Choice> = revisions.iter().skip(1).map(|r| Choice::new(r.0.to_string(), revision_label(r))).collect();
                     let note = rollback_note(&revisions);
                     let now = revisions.first().map(current_revision);
                     view! {
                         <p>"Roll "{what}" back."</p>
                         {now.map(|n| view! { <p class="muted">{n}</p> })}
-                        <label class="rollback-field">
-                            "To revision"
-                            <select class="rollback-select" prop:value=move || rollback_to.get() on:change=move |ev| rollback_to.set(event_target_value(&ev))>
-                                {options}
-                            </select>
-                        </label>
+                        <div class="rollback-field">
+                            <span aria-hidden="true">"To revision"</span>
+                            <Dropdown class="rollback-select" label="To revision" choices=choices value=rollback_to on_pick=move |v: String| rollback_to.set(v) />
+                        </div>
                         <label class="check-row">
                             <input type="checkbox" prop:checked=move || wait.get() on:change=move |ev| wait.set(event_target_checked(&ev)) />
                             " Wait until its resources are ready (up to 5 minutes)"

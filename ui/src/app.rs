@@ -8,6 +8,7 @@ use subduer_types::{Category, ClusterInfo, ClusterOverview, ForwardInfo, PodDeta
 use subduer_types::containers::{self, State};
 
 use crate::columns::{ColumnWidths, ResizableTh};
+use crate::dropdown::{Choice, Dropdown, plain};
 use crate::logic::app::{self as logic, OpenPlan, Page, column_class, visible};
 pub(crate) use crate::logic::app::{age_since, format_span};
 use crate::modal::Modal;
@@ -784,15 +785,12 @@ fn Disconnected(store: Store) -> impl IntoView {
 fn TopBar(store: Store) -> impl IntoView {
     // A change held by the discard prompt shows the old choice until the
     // user discards.
-    let on_namespace = move |ev: leptos::ev::Event| {
-        let select = event_target::<web_sys::HtmlSelectElement>(&ev);
-        let ns = select.value();
-        select.set_value(&store.namespace.get_untracked().unwrap_or_default());
-        guard(store, move || {
-            select.set_value(&ns);
-            store.namespace.set(logic::namespace_choice(ns));
-        });
-    };
+    let on_namespace = move |ns: String| guard(store, move || store.namespace.set(logic::namespace_choice(ns)));
+    let namespaces = Signal::derive(move || {
+        let mut choices = vec![Choice::new("", "All namespaces")];
+        store.cluster.with(|c| choices.extend(plain(c.iter().flat_map(|c| c.namespaces.iter().cloned()))));
+        choices
+    });
 
     view! {
         <header class="topbar">
@@ -803,20 +801,16 @@ fn TopBar(store: Store) -> impl IntoView {
             </div>
             // The Cluster and Node pages are cluster-wide, so the namespace means nothing there.
             <Show when=move || !store.needs_overview()>
-                <label class="field">
-                    "Namespace"
-                    <select on:change=on_namespace prop:disabled=move || store.cluster.with(Option::is_none)>
-                        <option value="" selected=move || store.namespace.get().is_none()>"All namespaces"</option>
-                        {move || {
-                            store.cluster.get().map(|c| c.namespaces).unwrap_or_default().into_iter().map(|ns| {
-                                let value = ns.clone();
-                                let label = ns.clone();
-                                let selected = move || store.namespace.get().as_deref() == Some(value.as_str());
-                                view! { <option value=ns selected=selected>{label}</option> }
-                            }).collect_view()
-                        }}
-                    </select>
-                </label>
+                <div class="field">
+                    <span aria-hidden="true">"Namespace"</span>
+                    <Dropdown
+                        label="Namespace"
+                        choices=namespaces
+                        value=Signal::derive(move || store.namespace.get().unwrap_or_default())
+                        on_pick=on_namespace
+                        disabled=Signal::derive(move || store.cluster.with(Option::is_none))
+                    />
+                </div>
             </Show>
             <span class="spacer"></span>
             {move || store.connecting.get().then(|| view! { <span class="muted">"Connecting…"</span> })}
@@ -1457,27 +1451,25 @@ fn RefreshSettings() -> impl IntoView {
         };
         view! {
             <span>{label}</span>
-            <select aria-label=format!("{label}, in front") on:change=move |ev| {
-                if let Some(secs) = p::choice_from(&event_target_value(&ev)) {
-                    set(&|i| i.front = secs);
+            <Dropdown
+                label=format!("{label}, in front")
+                choices=p::FRONT_CHOICES.map(|c| Choice::new(p::choice_value(Some(c)), p::choice_text(Some(c)))).to_vec()
+                value=Signal::derive(move || p::choice_value(Some(get().front)))
+                on_pick=move |v: String| if let Some(secs) = p::choice_from(&v) { set(&|i| i.front = secs) }
+            />
+            <Dropdown
+                label=format!("{label}, in background")
+                choices=p::BACK_CHOICES.map(|c| Choice::new(p::choice_value(c), p::choice_text(c))).to_vec()
+                value=Signal::derive(move || p::choice_value(get().back))
+                on_pick=move |v: String| {
+                    let back = p::choice_from(&v);
+                    set(&|i| i.back = back);
                 }
-            }>
-                {p::FRONT_CHOICES.map(|c| view! {
-                    <option value=p::choice_value(Some(c)) selected=move || get().front == c>{p::choice_text(Some(c))}</option>
-                }).collect_view()}
-            </select>
-            <select aria-label=format!("{label}, in background") on:change=move |ev| {
-                let back = p::choice_from(&event_target_value(&ev));
-                set(&|i| i.back = back);
-            }>
-                {p::BACK_CHOICES.map(|c| view! {
-                    <option value=p::choice_value(c) selected=move || get().back == c>{p::choice_text(c)}</option>
-                }).collect_view()}
-            </select>
+            />
         }
     };
-    let battery = move |ev| {
-        if let Ok(factor) = event_target_value(&ev).parse() {
+    let battery = move |v: String| {
+        if let Ok(factor) = v.parse() {
             save_prefs(RefreshPrefs { battery_factor: factor, ..prefs() });
         }
     };
@@ -1492,14 +1484,15 @@ fn RefreshSettings() -> impl IntoView {
                 {row("Cluster overview", |r| &mut r.overview)}
                 {row("Details", |r| &mut r.details)}
             </div>
-            <label class="field refresh-battery">
-                "On battery or in Low Power Mode, background windows refresh"
-                <select on:change=battery>
-                    {p::BATTERY_CHOICES.map(|f| view! {
-                        <option value=f.to_string() selected=move || prefs().battery_factor == f>{p::battery_text(f)}</option>
-                    }).collect_view()}
-                </select>
-            </label>
+            <div class="field refresh-battery">
+                <span aria-hidden="true">"On battery or in Low Power Mode, background windows refresh"</span>
+                <Dropdown
+                    label="On battery or in Low Power Mode, background windows refresh"
+                    choices=p::BATTERY_CHOICES.map(|f| Choice::new(f.to_string(), p::battery_text(f))).to_vec()
+                    value=Signal::derive(move || prefs().battery_factor.to_string())
+                    on_pick=battery
+                />
+            </div>
             <p class="muted small settings-note">
                 "Hidden and minimised windows don't refresh or receive updates, and catch up when shown. "
                 "A slower connection check takes longer to notice a dropped VPN."

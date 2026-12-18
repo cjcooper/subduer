@@ -51,7 +51,7 @@
   setTimeout(() => document.querySelector('tbody tr')?.click(), 1500);
   if (params.get('op')) setTimeout(() => btn('.detail-actions button', params.get('op') === 'delete' ? 'Delete' : 'Rollback')?.click(), 2300);
   if (params.get('keep')) setTimeout(() => { const c = document.querySelector('.check-row input'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }, 2650);
-  if (params.get('to')) setTimeout(() => { const s = document.querySelector('.rollback-select'); if (s) { s.value = params.get('to'); s.dispatchEvent(new Event('change', { bubbles: true })); } }, 2600);
+  if (params.get('to')) setTimeout(() => pickDropdown('.rollback-select', params.get('to')), 2600);
   if (params.get('nowait')) setTimeout(() => { const c = document.querySelector('.check-row input'); if (c) { c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); } }, 2650);
   if (params.get('typed')) setTimeout(() => { const i = [...document.querySelectorAll('.modal .confirm-input')].pop(); if (i) { i.value = 'acme-api'; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 2800);
   if (params.get('go')) setTimeout(() => document.querySelector('.modal-actions .primary, .modal-actions .danger')?.click(), 3100);

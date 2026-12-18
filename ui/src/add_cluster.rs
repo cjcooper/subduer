@@ -9,6 +9,7 @@ use serde::Serialize;
 use subduer_types::{AddedCluster, CloudAccounts, CloudCluster, CloudProvider, ManagedContext, ManagedContexts, NewCluster};
 
 use crate::app::{Store, guard};
+use crate::dropdown::{Choice, Dropdown};
 use crate::icons::ProviderLogo;
 use crate::logic::add_cluster::{self as logic, AUTHS, AWS_REGIONS, DEFAULT_AUTH, DEFAULT_SOURCE, ManualInput, SOURCES, Source};
 use crate::modal::{Generation, Modal};
@@ -446,12 +447,14 @@ fn ManualForm(form: Manual, existing: RwSignal<Vec<ManagedContext>>, #[prop(into
         </label>
         <div class="form-field">
             <span class="form-label">"Authentication"</span>
-            <select class="rollback-select" prop:disabled=move || busy.get()
-                on:change=move |ev| {
-                    form.auth.set(logic::auth_choice(&event_target_value(&ev)));
-                }>
-                {AUTHS.into_iter().map(|(k, label)| view! { <option value=k selected=move || form.auth.get() == k>{label}</option> }).collect_view()}
-            </select>
+            <Dropdown
+                class="rollback-select"
+                label="Authentication"
+                choices=AUTHS.map(|(k, label)| Choice::new(k, label)).to_vec()
+                value=Signal::derive(move || form.auth.get().to_owned())
+                disabled=busy
+                on_pick=move |v: String| form.auth.set(logic::auth_choice(&v))
+            />
         </div>
         {move || match form.auth.get() {
             "token" => view! { <Field label="Token" value=form.token password=true mono=true busy=busy /> }.into_any(),
@@ -481,8 +484,7 @@ fn ManualForm(form: Manual, existing: RwSignal<Vec<ManagedContext>>, #[prop(into
 
 #[component]
 fn CloudForm(provider: CloudProvider, cloud: Cloud, existing: RwSignal<Vec<ManagedContext>>, #[prop(into)] busy: Signal<bool>) -> impl IntoView {
-    let on_account = move |ev: leptos::ev::Event| {
-        let id = event_target_value(&ev);
+    let on_account = move |id: String| {
         if let Some(Ok(found)) = cloud.accounts.get_untracked() {
             cloud.choose_account(provider, &found, id);
         }
@@ -499,28 +501,21 @@ fn CloudForm(provider: CloudProvider, cloud: Cloud, existing: RwSignal<Vec<Manag
         }
         .into_any(),
         Some(Ok(found)) => {
-            let options = found
-                .accounts
-                .iter()
-                .map(|a| {
-                    let id = a.id.clone();
-                    let selected = move || cloud.account.get() == id;
-                    view! { <option value=a.id.clone() selected=selected>{a.label.clone()}</option> }
-                })
-                .collect_view();
-            let none = match provider {
-                CloudProvider::Eks => Some(view! { <option value="" selected=move || cloud.account.get().is_empty()>"Default credentials"</option> }),
-                _ => None,
-            };
+            let none = (provider == CloudProvider::Eks).then(|| Choice::new("", "Default credentials"));
+            let choices: Vec<Choice> = none.into_iter().chain(found.accounts.iter().map(|a| Choice::new(a.id.clone(), a.label.clone()))).collect();
             let empty = logic::no_accounts(provider, &found);
             view! {
                 <div class="form-grid">
                     <div class="form-field">
                         <span class="form-label">{logic::account_label(provider)}</span>
-                        <select class="rollback-select" prop:disabled=move || busy.get() || empty on:change=on_account>
-                            {none}
-                            {options}
-                        </select>
+                        <Dropdown
+                            class="rollback-select"
+                            label=logic::account_label(provider)
+                            choices=choices
+                            value=cloud.account
+                            disabled=Signal::derive(move || busy.get() || empty)
+                            on_pick=on_account
+                        />
                     </div>
                     {(provider == CloudProvider::Eks).then(|| view! {
                         <label class="form-field">

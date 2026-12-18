@@ -488,9 +488,31 @@ SCENARIOS = [
     S("context-menu/same-does-nothing", "clusterstub.js", "manage=1&closed=1&ctx=acme-uat", has=["expanded=false", "calls=contexts_in_use_elsewhere,trace_status,list_contexts,connect,cluster_overview "]),
     S("context-menu/arrows", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,ArrowDown,ArrowDown,Enter", has=["connected=shop-prod", "expanded=false"]),
     S("context-menu/end-and-up", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,End,ArrowUp", has=["expanded=true", "active=shop-prod", "connected=acme-uat"]),
-    S("context-menu/letter", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,a,Enter", has=["connected=aks-apps"]),
+    # Typing filters the menu: every word, any case; Enter picks the first match.
+    S("context-menu/filter", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,s,H,o", has=["expanded=true", "menu=shop-prod ", "active=shop-prod", "connected=acme-uat"]),
+    S("context-menu/filter-words", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,u,s,Space,w,e,b", has=["menu=gke_acme_us-central1_web ", "active=gke_acme_us-central1_web"]),
+    S("context-menu/filter-pick", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,a,k,s,Enter", has=["connected=aks-apps", "expanded=false", "menu=acme-uat|gke_acme_us-central1_web|shop-prod|aks-apps"]),
+    S("context-menu/type-opens", "clusterstub.js", "manage=1&closed=1&keys=a,k,s,Enter", has=["connected=aks-apps"]),
+    S("context-menu/no-match", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,z,z,z", has=["expanded=true", "menu= ", "active=undefined", "No matches"]),
+    S("context-menu/no-match-enter", "clusterstub.js", "manage=1&closed=1&keys=ArrowDown,z,Enter", has=["expanded=false", "connected=acme-uat"]),
     S("context-menu/esc", "clusterstub.js", "manage=1&closed=1&menu=1&keys=Escape", has=["expanded=false", "connected=acme-uat"]),
     S("context-menu/outside", "clusterstub.js", "manage=1&closed=1&menu=1&outside=1", has=["expanded=false", "connected=acme-uat"]),
+    # ---- Filterable dropdowns (dropdown.rs, worked by dropdown.js): the top bar's Namespace (nsstub.js) ----
+    S("dropdown/opens", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown",
+      has=["shown=All namespaces|shop|ops active=All namespaces value= expanded=true focus=dropdown-filter"]),
+    S("dropdown/filter", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,O,p", has=["shown=shop|ops active=shop value= expanded=true"]),
+    S("dropdown/filter-words", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,n,a,m,Space,a,l,l", has=["shown=All namespaces active=All namespaces"]),
+    S("dropdown/filter-pick", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,o,p,s,Enter", has=["value=ops expanded=false focus=dropdown-button"]),
+    S("dropdown/type-opens", "nsstub.js", "dd=.topbar .dropdown&ddkeys=h", has=["shown=shop active=shop value= expanded=true focus=dropdown-filter"]),
+    S("dropdown/no-match", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,z,Enter", has=["value= expanded=false"]),
+    S("dropdown/no-match-shown", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,z", has=["shown=No matches active=none"]),
+    S("dropdown/arrows", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,ArrowDown,End,ArrowUp,Enter", has=["value=shop expanded=false"]),
+    S("dropdown/space-types", "nsstub.js", "dd=.topbar .dropdown&ddkeys=Space,Space", has=["expanded=true", "value= "]),
+    # Esc closes the list only: the detail panel stays, as does a dialog.
+    S("dropdown/esc", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,Escape", has=["expanded=false focus=dropdown-button panel=yes"]),
+    S("dropdown/esc-in-dialog", "settingsstub.js", "open=1&dd=.refresh-battery .dropdown&ddat=1100&ddkeys=ArrowDown,Escape", has=["dialog=open", "expanded=false"]),
+    S("dropdown/keys-in-dialog", "settingsstub.js", "open=1&dd=.refresh-battery .dropdown&ddat=1100&ddkeys=ArrowDown,End,Enter", has=['"battery_factor":4', "dialog=open"]),
+    S("dropdown/dark", "nsstub.js", "dd=.topbar .dropdown&ddkeys=ArrowDown,o", scheme=DARK, has=["shown=shop|ops"]),
     # ---- Manage Clusters › Add Cluster… (clusterstub.js) ----
     S("cluster/opens-on-aws", "clusterstub.js", "",
       has=["Add Cluster", "re:AWS.*Google Cloud.*Azure.*Kubernetes", "Saved to /Users/me/.kube/config", "Default credentials", "re:api\\s*eu-west-1\\s*1\\.33\\s*ACTIVE", "list:@us-east-2", "dialog=open", "add=enabled"]),
@@ -508,8 +530,8 @@ SCENARIOS = [
       has=["nothing sent", "not both"]),
     S("cluster/manual-refused", "clusterstub.js", "src=k8s&name=acme-uat&server=https://h&token=t&go=1&fail=1",
       has=["already exists", "dialog=open", "add=enabled", "connected=acme-uat"]),
-    S("cluster/gke-lists-default-project", "clusterstub.js", "src=gke",
-      has=["Project", "Acme Dev (acme-dev)", "list:acme-ops", "web", "us-central1-a", "1.33.1-gke.100", "gke-gcloud-auth-plugin", "add=disabled"]),
+    S("cluster/gke-lists-default-project", "clusterstub.js", "src=gke&dd=.add-cluster .form-grid .dropdown&ddkeys=ArrowDown",
+      has=["Project", "shown=Acme Dev (acme-dev)|acme-ops active=acme-ops value=acme-ops expanded=true", "list:acme-ops", "web", "us-central1-a", "1.33.1-gke.100", "gke-gcloud-auth-plugin", "add=disabled"]),
     S("cluster/gke-add", "clusterstub.js", "src=gke&pick=batch&go=1",
       has=['add_cloud_cluster {"provider":"gke","account":"acme-ops","cluster":{"name":"batch","location":"us-central1-a","group":"",'
            '"version":"1.32.9-gke.200","status":"RUNNING","server":"34.9.9.9","entry":"gke_acme-ops_us-central1-a_batch"},"alias":"","make_current":false}', "connected=gke_acme-ops_us-central1-a_batch"]),
@@ -698,10 +720,10 @@ def build(out):
     for f in os.listdir(HARNESS):
         if f.endswith(".js"):
             shutil.copy(os.path.join(HARNESS, f), out)
-            # esc.js and find.js ride along with every stub (they do nothing without `esc=` / `find=`); no pages of their own.
-            if f in ("esc.js", "find.js"):
+            # dropdown.js, esc.js and find.js ride along with every stub (the last two do nothing without `esc=` / `find=`); no pages of their own.
+            if f in ("dropdown.js", "esc.js", "find.js"):
                 continue
-            page =index.replace("<head>", f'<head><script src="{f}"></script><script src="esc.js"></script><script src="find.js"></script>', 1)
+            page =index.replace("<head>", f'<head><script src="dropdown.js"></script><script src="{f}"></script><script src="esc.js"></script><script src="find.js"></script>', 1)
             open(os.path.join(out, f"page-{f[:-3]}.html"), "w").write(page)
 
 

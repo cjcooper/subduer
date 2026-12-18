@@ -8,6 +8,7 @@ use leptos::task::spawn_local;
 use subduer_types::{DataEntry, DataSet, InfoRow, InfoSection, InfoTable, ObjectDetails, ObjectLink, SecretValues};
 
 use crate::app::{Store, format_age};
+use crate::dropdown::{Dropdown, plain};
 use crate::logic::object_detail::{
     AccessArgs, DetailsArgs, Draft, Pending, RowValue, SecretArgs, UrlArgs, VERBS, access_answer, ago_text, bad_key,
     binary_note, can_ask, can_patch, can_save, checks_access, conditions_summary, data_summary, data_values, diff, dirty,
@@ -363,12 +364,10 @@ fn CheckAccess(account_namespace: String, account: String) -> impl IntoView {
     };
     view! {
         <div class="access-form">
-            <label class="access-field">
-                <span class="muted small">"Verb"</span>
-                <select prop:value=move || verb.get() on:change=move |ev| { verb.set(event_target_value(&ev)); answer.set(None); }>
-                    {VERBS.map(|v| view! { <option value=v>{v}</option> }).collect_view()}
-                </select>
-            </label>
+            <div class="access-field">
+                <span class="muted small" aria-hidden="true">"Verb"</span>
+                <Dropdown label="Verb" choices=plain(VERBS) value=verb on_pick=move |v: String| { verb.set(v); answer.set(None); } />
+            </div>
             {field("Resource", resource, "pods, deployments.apps, pods/exec")}
             {field("Namespace", namespace, "empty: all namespaces")}
             {field("Name", name, "any")}

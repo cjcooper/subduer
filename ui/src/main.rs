@@ -11,6 +11,7 @@ mod columns;
 mod compare;
 mod delete;
 mod download;
+mod dropdown;
 mod editor;
 mod exec;
 mod find;

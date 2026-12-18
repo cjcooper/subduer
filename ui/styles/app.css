@@ -194,15 +194,35 @@ button, input, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { :root[data-festive] .topbar::after { animation: none; } }
 .field { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .refresh-grid { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 6px 12px; }
-.refresh-grid select { padding: 3px 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); }
+.refresh-grid .dropdown-button { padding: 3px 6px; }
 .refresh-battery { margin-top: 10px; flex-wrap: wrap; }
-.refresh-battery select { min-width: 0; }
-.field select {
-  min-width: 180px; max-width: 320px; padding: 4px 6px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
-  color: var(--text);
+.refresh-battery .dropdown { min-width: 0; }
+.field .dropdown { min-width: 180px; max-width: 320px; }
+/* Filterable dropdowns (dropdown.rs): a button, and a field over a list. */
+.dropdown { position: relative; display: inline-flex; min-width: 0; }
+.dropdown-button {
+  display: inline-flex; align-items: center; gap: 6px; width: 100%; min-width: 0; padding: 4px 6px 4px 8px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: inherit; cursor: pointer; text-align: left;
 }
-.field select:disabled { opacity: 0.5; cursor: not-allowed; }
+.dropdown-button:hover:not(:disabled) { border-color: var(--muted); }
+.dropdown-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dropdown-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.dropdown-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-caret { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.dropdown-popup {
+  position: fixed; z-index: 1000; display: flex; flex-direction: column; padding: 4px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+.dropdown-filter, .context-filter {
+  flex: none; width: 100%; margin: 0 0 4px; padding: 4px 8px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text);
+}
+.dropdown-filter:focus, .context-filter:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.dropdown-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.dropdown-option { padding: 6px 8px; border-radius: 5px; color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dropdown-option.active, .context-option.active { background: var(--row-hover); }
+.dropdown-option.selected, .context-option.selected { background: var(--accent-soft); font-weight: 600; }
+.dropdown-empty, .context-empty { padding: 6px 8px; }
 /* The Context menu (context_picker.rs): a button and a listbox. */
 .context-picker { position: relative; display: inline-flex; }
 .context-button {
@@ -218,13 +238,13 @@ button, input, select { font: inherit; color: inherit; }
 .prod-icon { width: 15px; height: 15px; flex: none; color: var(--danger); }
 .context-menu {
   position: absolute; top: calc(100% + 4px); left: 0; z-index: 9; min-width: 100%; max-width: 420px; max-height: min(60vh, 480px);
-  overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+  display: flex; flex-direction: column; padding: 4px;
   background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
+.context-menu[hidden] { display: none; }
+.context-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
 .context-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 5px; color: var(--text); cursor: pointer; white-space: nowrap; }
 .context-option .context-name { flex: 1; }
-.context-option.active { background: var(--row-hover); }
-.context-option.selected { background: var(--accent-soft); font-weight: 600; }
 .resource-header > .provider-logo { width: 22px; height: 22px; align-self: center; }
 .lock, .icon-chip { display: inline-flex; align-items: center; gap: 5px; }
 .icon-chip .nav-icon { width: 12px; height: 12px; }
@@ -743,12 +763,13 @@ button.link:hover { text-decoration: underline; }
 .access-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
 .access-field { display: flex; flex-direction: column; gap: 2px; }
 .access-field .confirm-input { width: 170px; padding: 3px 6px; }
-.access-field select { padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.access-field .dropdown-button { padding: 3px 6px; }
 .access-answer { margin: 10px 0 4px; }
 .modal { max-width: calc(100vw - 32px); box-sizing: border-box; }
 .modal.wide { width: 580px; }
 .rollback-field { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
-.rollback-select { width: 100%; box-sizing: border-box; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.rollback-select { display: flex; width: 100%; }
+.rollback-select .dropdown-button { padding: 5px 6px; }
 .check-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 .itable td.age { white-space: nowrap; }
 
@@ -882,7 +903,7 @@ button.link:hover { text-decoration: underline; }
 .trace-targets { min-height: 120px; }
 .trace-every { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
 .trace-pickers { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.trace-pickers .field select { min-width: 200px; }
+.trace-pickers .field .dropdown { min-width: 200px; }
 .trace-filter {
   width: 100%; padding: 4px 8px; margin-bottom: 6px;
   border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
@@ -930,7 +951,7 @@ button.link:hover { text-decoration: underline; }
 .review-facts dt { color: var(--muted); font-size: 12px; }
 .review-facts dd { margin: 0; }
 .review-filters { display: flex; align-items: center; gap: 14px; padding: 6px 16px 10px; flex-wrap: wrap; }
-.review-filters .field select { min-width: 160px; }
+.review-filters .field .dropdown { min-width: 160px; }
 .review-search { width: 220px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
 .check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .review-split { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--border); }

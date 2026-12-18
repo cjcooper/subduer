@@ -194,11 +194,10 @@
   const button = (text, scope = document) => [...scope.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
   let t = 900;
   const step = (f, wait = 400) => setTimeout(f, (t += wait));
-  const setSelect = (sel, value) => { if (sel) { sel.value = value; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
   if (params.get('page') || params.get('file') || params.get('open')) step(() => [...document.querySelectorAll('button.kind')].find((b) => /Traces/.test(b.textContent))?.click());
   if (params.get('open')) step(() => button('Open trace…')?.click());
   if (params.get('file')) step(() => document.querySelector('.trace-card-open')?.click());
-  if (params.get('ns')) step(() => setSelect(document.querySelector('.review-filters select'), params.get('ns')));
+  if (params.get('ns')) step(() => pickDropdown('.review-filters .dropdown', params.get('ns')));
   if (params.get('text')) step(() => { const i = document.querySelector('.review-search'); if (i) { i.value = params.get('text'); i.dispatchEvent(new Event('input', { bubbles: true })); } });
   if (params.get('flagged')) step(() => document.querySelector('.review-filters .check input')?.click());
   if (params.get('sort')) step(() => [...document.querySelectorAll('.th-sort')].find((b) => b.textContent.trim().startsWith(params.get('sort')))?.click());

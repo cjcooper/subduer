@@ -134,7 +134,7 @@ pub(crate) fn battery_text(factor: u32) -> String {
     }
 }
 
-/// A choice's value in a `<select>`, and back.
+/// A choice's value in a dropdown, and back.
 pub(crate) fn choice_value(secs: Option<f64>) -> String {
     secs.map_or_else(|| "off".into(), |s| s.to_string())
 }

@@ -35,8 +35,8 @@
   if (refresh) {
     const [label, value] = refresh.split(':');
     setTimeout(() => {
-      const select = label === 'battery' ? document.querySelector('.refresh-battery select') : document.querySelector(`select[aria-label="${label}"]`);
-      if (select) { select.value = value; select.dispatchEvent(new Event('change')); }
+      const button = label === 'battery' ? document.querySelector('.refresh-battery .dropdown-button') : document.querySelector(`.dropdown-button[aria-label="${label}"]`);
+      if (button) pickDropdown(button.closest('.dropdown'), value);
     }, 1100);
   }
   if (params.get('open') || params.get('pick') || refresh) setTimeout(() => (listeners['open-settings'] || []).forEach((cb) => cb({ payload: null })), 800);
@@ -49,7 +49,7 @@
     const root = document.documentElement;
     const bg = getComputedStyle(document.body).backgroundColor;
     const buttons = [...document.querySelectorAll('.theme-card')].map((b) => b.textContent.trim() + (b.classList.contains('on') ? '*' : '')).join('|');
-    const menus = [...document.querySelectorAll('.refresh-grid select, .refresh-battery select')].map((s) => s.value).join(',');
+    const menus = [...document.querySelectorAll('.refresh-grid .dropdown, .refresh-battery .dropdown')].map((s) => s.dataset.value).join(',');
     document.title = `refresh=${localStorage.getItem('refresh.intervals')} menus=${menus} data-theme=${root.getAttribute('data-theme') || 'none'} bg=${bg} saved=${localStorage.getItem('appearance.theme')} native=${themes.join(',')} buttons=${buttons} dialog=${document.querySelector('.modal-backdrop') ? 'open' : 'closed'}`;
   }, 1600);
 })();

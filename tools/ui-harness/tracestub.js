@@ -99,18 +99,12 @@
   }
   const ns = params.get('ns');
   if (ns) {
-    step(() => {
-      const select = document.querySelector('.trace-ns select');
-      if (select) { select.value = ns; select.dispatchEvent(new Event('change', { bubbles: true })); }
-    });
+    step(() => pickDropdown('.trace-ns .dropdown', ns));
   }
   const pick = params.get('pick');
   if (pick) step(() => [...document.querySelectorAll('.trace-option')].find((o) => o.textContent.includes(pick))?.querySelector('input')?.click());
   if (params.get('every')) {
-    step(() => {
-      const select = document.querySelector('.trace-every select');
-      if (select) { select.value = params.get('every'); select.dispatchEvent(new Event('change', { bubbles: true })); }
-    });
+    step(() => pickDropdown('.trace-every .dropdown', params.get('every')));
   }
   if (params.get('go')) step(() => modalButton('Save as and start…')?.click());
   if (params.get('panel') || params.get('stop')) step(() => document.querySelector('.trace-indicator')?.click());

@@ -11,6 +11,7 @@ use serde::Serialize;
 use subduer_types::{ReviewRow, TraceDaily, TraceKey, TraceReview, TraceSeries};
 
 use crate::app::{Store, guard};
+use crate::dropdown::{Choice, Dropdown, plain};
 use crate::logic::trace::{recent, scope_text, span_text};
 use crate::logic::trace_review::{
     CHART_POINTS, Filter, OverviewArgs, SeriesArgs, SortBy, add_note_text, all_checked, apply_note, apply_selected_text, apply_selected_title,
@@ -529,16 +530,19 @@ fn ReviewView(store: Store) -> impl IntoView {
                         <NoteBox store=store key=None text=r.note.clone() label="Note on this trace" />
                     </div>
                     <div class="review-filters">
-                        <label class="field">
-                            "Namespace"
-                            <select on:change=move |ev| {
-                                let v = event_target_value(&ev);
-                                filter.update(|f| f.namespace = namespace_choice(v));
-                            }>
-                                <option value="">"All"</option>
-                                {move || namespaces().into_iter().map(|ns| view! { <option value=ns.clone()>{ns.clone()}</option> }).collect_view()}
-                            </select>
-                        </label>
+                        <div class="field">
+                            <span aria-hidden="true">"Namespace"</span>
+                            <Dropdown
+                                label="Namespace"
+                                choices=Signal::derive(move || {
+                                    let mut choices = vec![Choice::new("", "All")];
+                                    choices.extend(plain(namespaces()));
+                                    choices
+                                })
+                                value=Signal::derive(move || filter.with(|f| f.namespace.clone().unwrap_or_default()))
+                                on_pick=move |v: String| filter.update(|f| f.namespace = namespace_choice(v))
+                            />
+                        </div>
                         <input class="review-search" type="search" placeholder="Filter workloads…"
                             prop:value=move || filter.get().text
                             on:input=move |ev| { let v = event_target_value(&ev); filter.update(|f| f.text = v); } />

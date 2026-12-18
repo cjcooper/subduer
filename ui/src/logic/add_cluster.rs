@@ -89,7 +89,7 @@ pub(crate) const AUTHS: [(&str, &str); 4] = [("token", "Bearer token"), ("cert",
 /// The authentication the form starts on.
 pub(crate) const DEFAULT_AUTH: &str = "token";
 
-/// The authentication choice for a `<select>` value; unknown ones are a token.
+/// The authentication choice for a dropdown value; unknown ones are a token.
 pub(crate) fn auth_choice(value: &str) -> &'static str {
     AUTHS.iter().find(|(k, _)| *k == value).map_or(DEFAULT_AUTH, |(k, _)| *k)
 }

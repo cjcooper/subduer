@@ -64,7 +64,7 @@
   setTimeout(() => [...document.querySelectorAll('button.kind')].find((b) => b.textContent.trim() === kindName)?.click(), 1000);
   setTimeout(() => document.querySelector('tbody tr')?.click(), 1500);
   const check = params.get('check');
-  if (check) setTimeout(() => { type(document.querySelectorAll('.access-field input')[0], check); setTimeout(() => [...document.querySelectorAll('.access-form button')][0]?.click(), 100); }, 2300);
+  if (check) setTimeout(() => { type(document.querySelectorAll('.access-field input')[0], check); setTimeout(() => [...document.querySelectorAll('.access-form button')].find((b) => b.textContent === 'Check')?.click(), 100); }, 2300);
   const collapse = params.get('collapse');
   if (collapse) setTimeout(() => collapse.split(',').forEach((c) => [...document.querySelectorAll('.dsection-name')].find((n) => n.textContent.toLowerCase() === c)?.closest('button').click()), 2200);
   const scroll = params.get('scroll');

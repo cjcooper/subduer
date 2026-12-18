@@ -157,7 +157,7 @@ pub(crate) fn connect_label(connecting: bool) -> &'static str {
     if connecting { "Connecting…" } else { "Connect" }
 }
 
-/// The namespace filter for a `<select>` value: empty means all namespaces.
+/// The namespace filter for a dropdown value: empty means all namespaces.
 pub(crate) fn namespace_choice(value: String) -> Option<String> {
     (!value.is_empty()).then_some(value)
 }
