@@ -214,20 +214,25 @@ pub(crate) fn no_accounts_text(provider: CloudProvider) -> String {
     format!("{} lists no {}s for this sign-in.", cli_name(provider), account_label(provider).to_lowercase())
 }
 
+/// Shown while the CLI lists the accounts (EKS: profiles).
 pub(crate) fn asking_text(provider: CloudProvider) -> String {
-    format!("Asking {}…", cli_name(provider))
+    format!("Asking {} for {}s…", cli_name(provider), account_label(provider).to_lowercase())
 }
 
 pub(crate) fn sign_in_text(provider: CloudProvider) -> String {
     format!("Uses your {} sign-in. The context it writes runs ", cli_name(provider))
 }
 
-/// The context name field's placeholder: what the CLI will call it.
-pub(crate) fn alias_placeholder(provider: CloudProvider, account: &str, picked: Option<&CloudCluster>) -> String {
+/// The context name field's placeholder: what it will be called. An EKS
+/// cluster is named after itself, or its ARN when a context has that name.
+pub(crate) fn alias_placeholder(provider: CloudProvider, account: &str, picked: Option<&CloudCluster>, existing: &[ManagedContext]) -> String {
     match (provider, picked) {
         (_, None) => "as the CLI names it".to_owned(),
         (CloudProvider::Gke, Some(c)) => format!("gke_{account}_{}_{}", c.location, c.name),
-        (CloudProvider::Eks, Some(c)) => format!("the cluster's ARN (…:cluster/{})", c.name),
+        (CloudProvider::Eks, Some(c)) if existing.iter().any(|e| e.name == c.name.trim()) => {
+            format!("the cluster's ARN (…:cluster/{}), as “{}” is taken", c.name, c.name)
+        }
+        (CloudProvider::Eks, Some(c)) => c.name.clone(),
         (CloudProvider::Aks, Some(c)) => c.name.clone(),
     }
 }

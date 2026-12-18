@@ -61,7 +61,8 @@ fn provider_words() {
         [credential_command(Gke), credential_command(Eks), credential_command(Aks)],
         ["gke-gcloud-auth-plugin", "aws eks get-token", "kubelogin"]
     );
-    assert_eq!(asking_text(Gke), "Asking gcloud…");
+    assert_eq!(asking_text(Gke), "Asking gcloud for projects…");
+    assert_eq!(asking_text(Eks), "Asking aws for profiles…");
     assert_eq!(sign_in_text(Aks), "Uses your az sign-in. The context it writes runs ");
     assert_eq!(no_accounts_text(Gke), "gcloud lists no projects for this sign-in.");
     assert_eq!(where_label(Aks), "Region · group");
@@ -197,10 +198,13 @@ fn cloud_cluster_list() {
     assert_eq!(no_clusters_text(Eks, "us-east-1"), "No clusters here.");
     assert_eq!(no_clusters_text(Gke, ""), "No clusters here.");
     let c = cloud("web", "");
-    assert_eq!(alias_placeholder(Gke, "acme", None), "as the CLI names it");
-    assert_eq!(alias_placeholder(Gke, "acme", Some(&c)), "gke_acme_westeurope_web");
-    assert_eq!(alias_placeholder(Eks, "", Some(&c)), "the cluster's ARN (…:cluster/web)");
-    assert_eq!(alias_placeholder(Aks, "", Some(&c)), "web");
+    assert_eq!(alias_placeholder(Gke, "acme", None, &[]), "as the CLI names it");
+    assert_eq!(alias_placeholder(Gke, "acme", Some(&c), &[]), "gke_acme_westeurope_web");
+    // EKS: the cluster's name, not its ARN, unless a context has that name.
+    assert_eq!(alias_placeholder(Eks, "", Some(&c), &[]), "web");
+    let taken = [managed("web", "other", "https://10.0.0.1")];
+    assert_eq!(alias_placeholder(Eks, "", Some(&c), &taken), "the cluster's ARN (…:cluster/web), as “web” is taken");
+    assert_eq!(alias_placeholder(Aks, "", Some(&c), &[]), "web");
 }
 
 #[test]

@@ -216,17 +216,24 @@ impl Clis {
     }
 
     /// Has the provider's CLI add `cluster` to the kubeconfig, named `alias`
-    /// when given. The CLIs make it kubectl's current context; unless
-    /// `make_current`, the previous one is put back.
+    /// when given. Without one, an EKS cluster is named after itself rather
+    /// than its ARN, unless a context has that name already. The CLIs make it
+    /// kubectl's current context; unless `make_current`, the previous one is
+    /// put back.
     pub async fn add(&self, provider: CloudProvider, account: &str, cluster: &CloudCluster, alias: &str, make_current: bool) -> Result<AddedCluster> {
         let path = self.kubeconfig.path()?;
         let alias = alias.trim();
         let alias = (!alias.is_empty()).then(|| arg("context name", alias)).transpose()?;
+        let taken = |name: &str| -> Result<bool> { Ok(add_cluster::TakenNames::read_in(&self.kubeconfig)?.contexts.iter().any(|c| c == name)) };
         if let Some(alias) = &alias
-            && add_cluster::TakenNames::read_in(&self.kubeconfig)?.contexts.iter().any(|c| c == alias)
+            && taken(alias)?
         {
             return Err(Error::Message(format!("A context named {alias:?} already exists.")));
         }
+        let alias = match alias {
+            None if provider == CloudProvider::Eks && !taken(cluster.name.trim())? => Some(arg("cluster name", &cluster.name)?),
+            alias => alias,
+        };
         let args = credential_args(provider, account, cluster, alias.as_deref(), &path)?;
         let before = add_cluster::current_context(&path)?;
         let (stdout, stderr) = self.run_both(provider, &args, Some(&path), self.add_timeout).await?;

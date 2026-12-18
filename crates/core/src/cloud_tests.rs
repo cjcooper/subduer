@@ -284,17 +284,31 @@ echo "kubeconfig entry generated for web.""#,
 async fn adds_an_eks_cluster_and_makes_it_current() {
     let fake = Fake::new("add-eks");
     std::fs::write(fake.config(), OLD_CONFIG).unwrap();
-    let arn = "arn:aws:eks:eu-west-1:1:cluster/api";
-    std::fs::write(fake.0.join("after"), after(arn)).unwrap();
+    std::fs::write(fake.0.join("after"), after("api")).unwrap();
     fake.cli("aws", r#"cp "$(dirname "$0")/after" "$KUBECONFIG""#);
     let api = cluster("api", "eu-west-1", "");
+    // Without a context name, it's named after the cluster, not its ARN.
     let added = fake.clis().add(CloudProvider::Eks, "work", &api, "", true).await.unwrap();
-    assert_eq!((added.context.as_str(), added.output.as_str()), (arn, ""));
-    assert_eq!(add_cluster::current_context(&fake.config()).unwrap().as_deref(), Some(arn));
+    assert_eq!((added.context.as_str(), added.output.as_str()), ("api", ""));
+    assert_eq!(add_cluster::current_context(&fake.config()).unwrap().as_deref(), Some("api"));
     assert_eq!(
         fake.calls("aws"),
-        [format!("--profile=work eks update-kubeconfig --name=api --region=eu-west-1 --kubeconfig={}", fake.config().display())]
+        [format!("--profile=work eks update-kubeconfig --name=api --region=eu-west-1 --kubeconfig={} --alias=api", fake.config().display())]
     );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_eks_cluster_whose_name_is_taken_keeps_the_arn() {
+    let fake = Fake::new("add-eks-taken");
+    std::fs::write(fake.config(), OLD_CONFIG).unwrap();
+    let arn = "arn:aws:eks:eu-west-1:1:cluster/old";
+    std::fs::write(fake.0.join("after"), after(arn)).unwrap();
+    fake.cli("aws", r#"cp "$(dirname "$0")/after" "$KUBECONFIG""#);
+    let old = cluster("old", "eu-west-1", "");
+    let added = fake.clis().add(CloudProvider::Eks, "", &old, "", true).await.unwrap();
+    assert_eq!(added.context, arn);
+    assert_eq!(fake.calls("aws"), [format!("eks update-kubeconfig --name=old --region=eu-west-1 --kubeconfig={}", fake.config().display())]);
 }
 
 #[cfg(unix)]

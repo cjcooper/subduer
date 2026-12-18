@@ -539,7 +539,7 @@ fn CloudForm(provider: CloudProvider, cloud: Cloud, existing: RwSignal<Vec<Manag
             .into_any()
         }
     };
-    let placeholder = move || logic::alias_placeholder(provider, &cloud.account.get(), cloud.picked.get().as_ref());
+    let placeholder = move || existing.with(|e| logic::alias_placeholder(provider, &cloud.account.get(), cloud.picked.get().as_ref(), e));
     view! {
         <p class="muted small">
             {logic::sign_in_text(provider)}
