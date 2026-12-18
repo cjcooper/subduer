@@ -66,7 +66,7 @@ pub(crate) fn CompareView(store: Store) -> impl IntoView {
         store.comparison.set(None);
     };
     let body = move || match store.comparison.get() {
-        None => view! { <p class="muted pad">"Reading the traces…"</p> }.into_any(),
+        None => view! { <p class="muted loading pad">"Reading the traces…"</p> }.into_any(),
         Some(Err(e)) => view! { <div class="warn">{e}</div> }.into_any(),
         Some(Ok(c)) => {
             let heads = c

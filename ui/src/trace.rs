@@ -199,7 +199,7 @@ fn RunningPanel(store: Store, close: Callback<()>) -> impl IntoView {
             </div>
             {body}
             <div class="modal-actions">
-                <button
+                <button class:loading=move || stopping.get()
                     class="danger"
                     prop:disabled=move || stopping.get() || store.trace.with(|t| t.as_ref().is_some_and(|t| t.stopping))
                     on:click=do_stop
@@ -367,7 +367,7 @@ fn StartForm(store: Store, close: Callback<()>) -> impl IntoView {
                 let listed = targets.get();
                 let list = match listed {
                     _ if d.namespace.is_empty() => view! { <p class="muted">"Choose a namespace."</p> }.into_any(),
-                    None => view! { <p class="muted">"Loading…"</p> }.into_any(),
+                    None => view! { <p class="muted loading">"Loading…"</p> }.into_any(),
                     Some((_, Err(e))) => view! { <p class="warn-text">{e}</p> }.into_any(),
                     Some((_, Ok(t))) => {
                         if d.level == Level::Workloads {
@@ -461,7 +461,7 @@ fn StartForm(store: Store, close: Callback<()>) -> impl IntoView {
             {move || error.get().map(|e| view! { <p class="warn-text">{e}</p> })}
             <div class="modal-actions">
                 <button prop:disabled=move || busy.get() on:click=move |_| close.run(())>"Cancel"</button>
-                <button class="primary" prop:disabled=move || busy.get() || !ready() on:click=start>
+                <button class:loading=move || busy.get() class="primary" prop:disabled=move || busy.get() || !ready() on:click=start>
                     {move || if busy.get() { "Starting…" } else { "Save as and start…" }}
                 </button>
             </div>
@@ -576,7 +576,7 @@ pub(crate) fn TraceQuitDialog(store: Store) -> impl IntoView {
                 {dirty.map(|d| view! { <p class="warn-text">"Your unsaved edits to "<strong class="mono">{d}</strong>" will be lost."</p> })}
                 <div class="modal-actions">
                     <button prop:disabled=move || busy.get() on:click=cancel>"Keep tracing"</button>
-                    <button class="danger" prop:disabled=move || busy.get() on:click=confirm>
+                    <button class:loading=move || busy.get() class="danger" prop:disabled=move || busy.get() on:click=confirm>
                         {move || if busy.get() { "Stopping…" } else { action }}
                     </button>
                 </div>
@@ -614,7 +614,7 @@ pub(crate) fn TraceSwitchDialog(store: Store) -> impl IntoView {
                 <p>"A trace of "<strong>{from}</strong>" is running. Switching to "<strong>{to}</strong>" stops it; the file is saved first."</p>
                 <div class="modal-actions">
                     <button prop:disabled=move || busy.get() on:click=cancel>"Keep tracing"</button>
-                    <button class="danger" prop:disabled=move || busy.get() on:click=confirm>
+                    <button class:loading=move || busy.get() class="danger" prop:disabled=move || busy.get() on:click=confirm>
                         {move || if busy.get() { "Stopping…" } else { "Stop trace and switch" }}
                     </button>
                 </div>

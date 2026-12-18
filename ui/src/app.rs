@@ -1203,7 +1203,7 @@ fn ResourceView(store: Store) -> impl IntoView {
             {move || if store.node_page() {
                 view! { <crate::overview::NodePage store=store /> }.into_any()
             } else { match store.table.get() {
-                None if store.cluster.with(Option::is_some) => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                None if store.cluster.with(Option::is_some) => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                 None => view! { <p class="muted pad">"Not connected."</p> }.into_any(),
                 Some(table) => {
                     let table_id = store.kind.get_untracked().map(|k| k.key()).unwrap_or_default();
@@ -1795,7 +1795,7 @@ fn DetailPanel(store: Store) -> impl IntoView {
                             }
                         } else {
                             match store.yaml.get() {
-                                None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                                None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                                 Some(Ok(yaml)) => view! {
                                     <div class="yaml-tools">
                                         <crate::editor::EditButton store=store row=row.clone() />

@@ -40,7 +40,7 @@ pub(crate) fn ImageSection(store: Store, args: ImageArgs) -> impl IntoView {
             <div class="image-body">{
                 let (state, args, container) = (state.clone(), args.clone(), container.clone());
                 move || match state() {
-                    None | Some(None) => view! { <p class="muted">"Reading from the registry…"</p> }.into_any(),
+                    None | Some(None) => view! { <p class="muted loading">"Reading from the registry…"</p> }.into_any(),
                     Some(Some(Err(e))) => {
                         let args = args.clone();
                         view! {

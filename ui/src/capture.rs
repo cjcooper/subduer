@@ -182,7 +182,7 @@ pub(crate) fn CaptureDialog(store: Store) -> impl IntoView {
                 {move || error.get().map(|e| view! { <p class="warn-text">{e}</p> })}
                 <div class="modal-actions">
                     <button prop:disabled=move || busy.get() on:click=move |_| close()>"Cancel"</button>
-                    <button class="primary" prop:disabled=move || !ready() on:click=start>
+                    <button class:loading=move || busy.get() class="primary" prop:disabled=move || !ready() on:click=start>
                         {move || if busy.get() { "Starting…" } else { "Save as and start…" }}
                     </button>
                 </div>
@@ -231,7 +231,7 @@ pub fn CaptureApp(label: String) -> impl IntoView {
     };
     move || {
         let s = match session.get() {
-            None => return view! { <p class="muted pad">"Connecting…"</p> }.into_any(),
+            None => return view! { <p class="muted loading pad">"Connecting…"</p> }.into_any(),
             Some(Err(e)) => return view! { <div class="capture-app"><p class="warn-text pad">{e}</p></div> }.into_any(),
             Some(Ok(s)) => s,
         };

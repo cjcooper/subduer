@@ -526,6 +526,12 @@ SCENARIOS = [
     S("cluster/gke-other-not-already", "clusterstub.js", "src=gke&known=1&pick=batch", has=["added=web "], lacks=["already in your kubeconfig"]),
     S("cluster/aks-already", "clusterstub.js", "src=aks&known=1", has=["added=aks-apps ", "as context “aks-apps-ctx”."]),
     S("cluster/eks-not-already", "clusterstub.js", "src=eks&known=1", has=["added= "], lacks=["already in your kubeconfig"]),
+    # Waiting on the CLI: a spinner beside what it's waiting for.
+    S("cluster/spins-while-asking", "clusterstub.js", "waitaccounts=1", has=["spinning=Asking aws for profiles…", "add=disabled"]),
+    S("cluster/spins-while-listing", "clusterstub.js", "waitclusters=1", has=["spinning=Listing clusters…"]),
+    S("cluster/spins-while-adding", "clusterstub.js", "go=1&waitadd=1", has=["spinning=Running aws…", "dialog=open"]),
+    # EKS contexts are named after the cluster, not its ARN.
+    S("cluster/eks-named-after-cluster", "clusterstub.js", "src=eks", has=["re:alias-placeholder=api\\s"], lacks=["ARN"]),
     S("cluster/manual-same-server", "clusterstub.js", "src=k8s&known=1&server=https://34.1.2.3:443/",
       has=["This server is already in your kubeconfig as “web-admin”."]),
     S("cluster/manual-new-server", "clusterstub.js", "src=k8s&known=1&server=https://10.9.9.9", lacks=["already in your kubeconfig"]),

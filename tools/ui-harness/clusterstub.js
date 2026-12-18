@@ -10,7 +10,7 @@
 // The Context menu: menu=1 (opens it), ctx=<name> (picks it), keys=<key,key…> (pressed on it), outside=1 (a click elsewhere). Add Cluster: src=k8s|gke|eks|aks (picks that card; it opens on AWS), name=<text>,
 // server=<url>, ca=<text>, insecure=1, auth=token|cert|exec|none, token=<text>, cmd=<text>, args=<lines, \n as |>,
 // ns=<text>, go=1 (clicks Add), current=1, noconnect=1, fail=1 (the add is refused), nocli=1 (the CLI isn't installed),
-// noclusters=1, pick=<cluster name>, alias=<text>, region=<text>, profile=<name>, noregion=1 (EKS). The title reports the add command sent (with
+// waitaccounts=1, waitclusters=1, waitadd=1 (that call never answers), noclusters=1, pick=<cluster name>, alias=<text>, region=<text>, profile=<name>, noregion=1 (EKS). The title reports the add command sent (with
 // its args), the calls made, whether the dialog is open and the context connected afterwards.
 (function () {
   const params = new URLSearchParams(location.search);
@@ -89,12 +89,17 @@
       if (cmd === 'kubeconfig_target') return '/Users/me/.kube/config';
       if (cmd === 'choose_cert_file') return '/Users/me/certs/ca.crt';
       if (cmd === 'cloud_accounts') {
+        if (params.get('waitaccounts')) return new Promise(() => {});
         if (params.get('nocli')) throw missing[args.provider];
         return accounts[args.provider];
       }
-      if (cmd === 'cloud_clusters') { calls.push('list:' + args.account + (args.region ? '@' + args.region : '')); return params.get('noclusters') ? [] : clusters[args.provider]; }
+      if (cmd === 'cloud_clusters') {
+        if (params.get('waitclusters')) return new Promise(() => {});
+        calls.push('list:' + args.account + (args.region ? '@' + args.region : '')); return params.get('noclusters') ? [] : clusters[args.provider];
+      }
       if (cmd === 'add_cluster' || cmd === 'add_cloud_cluster') {
         sent = cmd + ' ' + JSON.stringify(args);
+        if (params.get('waitadd')) return new Promise(() => {});
         if (params.get('fail')) throw 'A context named "acme-uat" already exists.';
         const context = cmd === 'add_cluster' ? args.cluster.name : (args.alias || 'gke_' + args.account + '_' + args.cluster.location + '_' + args.cluster.name);
         list = list.concat([managed(context, null, '', 0)]);
@@ -191,6 +196,8 @@
       ` locked-rows=${[...document.querySelectorAll('.cluster-row')].filter((r) => button(r, 'Remove')?.disabled).map((r) => r.querySelector('.cluster-name .mono').textContent).join('|')}` +
       ` added=${[...document.querySelectorAll('.cloud-row')].filter((r) => r.querySelector('.cloud-added')).map((r) => r.children[1].textContent.replace(/added$/, '').trim()).join('|')}` +
       ` notice=${document.querySelector('.notice-bar')?.textContent.replace('×', '') || 'none'}` +
-      ` confirm=${document.querySelector('.cluster-confirm .danger') ? (document.querySelector('.cluster-confirm .danger').disabled ? 'disabled' : 'enabled') : 'none'} page-logo=${logo('.resource-header > .provider-logo')}`;
+      ` confirm=${document.querySelector('.cluster-confirm .danger') ? (document.querySelector('.cluster-confirm .danger').disabled ? 'disabled' : 'enabled') : 'none'} page-logo=${logo('.resource-header > .provider-logo')}` +
+      ` spinning=${[...document.querySelectorAll('.add-cluster .loading')].map((n) => n.textContent.trim()).join('|') || 'none'}` +
+      ` alias-placeholder=${document.querySelector('.add-cluster input[placeholder]:not([list])')?.placeholder ?? 'none'}`;
   });
 })();

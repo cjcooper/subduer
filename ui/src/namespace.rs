@@ -96,7 +96,7 @@ pub fn NewNamespaceDialog(store: Store) -> impl IntoView {
                         {move || error.get().map(|e| view! { <p class="warn">{e}</p> })}
                         <div class="modal-actions">
                             <button prop:disabled=move || busy.get() on:click=move |_| close()>"Cancel"</button>
-                            <button class="primary" prop:disabled=move || !ok() on:click=move |_| create()>
+                            <button class:loading=move || busy.get() class="primary" prop:disabled=move || !ok() on:click=move |_| create()>
                                 {move || if busy.get() { "Creating…" } else { "Create" }}
                             </button>
                         </div>

@@ -121,7 +121,7 @@ pub fn DeleteDialog(store: Store) -> impl IntoView {
                         {move || error.get().map(|e| view! { <p class="warn">{e}</p> })}
                         <div class="modal-actions">
                             <button prop:disabled=move || busy.get() on:click=move |_| close()>"Cancel"</button>
-                            <button class="danger" prop:disabled=move || !ok() on:click=confirm.clone()>
+                            <button class:loading=move || busy.get() class="danger" prop:disabled=move || !ok() on:click=confirm.clone()>
                                 {move || if busy.get() { "Deleting…" } else { "Delete" }}
                             </button>
                         </div>

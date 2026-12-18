@@ -75,7 +75,7 @@ pub fn PodDetailView(store: Store) -> impl IntoView {
     view! {
         <div class="fade" class:stale=move || store.pod_loading.get() && store.pod.with(Option::is_some)>
             {move || match store.pod.get() {
-                None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                 Some(Err(e)) => view! { <p class="warn">{e}</p> }.into_any(),
                 Some(Ok(d)) => view! { <PodSections store=store d=d /> }.into_any(),
             }}

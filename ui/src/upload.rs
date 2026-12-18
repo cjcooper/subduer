@@ -217,7 +217,7 @@ pub fn UploadDialog(store: Store) -> impl IntoView {
                         {move || error.get().map(|e| view! { <p class="warn">{e}</p> })}
                         <div class="modal-actions">
                             <button prop:disabled=uploading on:click=move |_| close()>"Cancel"</button>
-                            <button class="primary" prop:disabled=move || uploading || !can_upload() on:click=move |_| send(false)>
+                            <button class:loading=uploading class="primary" prop:disabled=move || uploading || !can_upload() on:click=move |_| send(false)>
                                 {if uploading { "Uploading…" } else { "Upload" }}
                             </button>
                         </div>

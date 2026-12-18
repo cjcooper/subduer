@@ -58,7 +58,7 @@ pub fn ObjectDetailView(store: Store) -> impl IntoView {
     view! {
         <div class="fade" class:stale=move || store.pod_loading.get() && store.object.with(Option::is_some)>
             {move || match store.object.get() {
-                None => view! { <p class="muted pad">"Loading…"</p> }.into_any(),
+                None => view! { <p class="muted loading pad">"Loading…"</p> }.into_any(),
                 Some(Err(e)) => view! { <p class="warn">{e}</p> }.into_any(),
                 Some(Ok(d)) => view! { <ObjectSections store=store d=d /> }.into_any(),
             }}
@@ -372,7 +372,7 @@ fn CheckAccess(account_namespace: String, account: String) -> impl IntoView {
             {field("Resource", resource, "pods, deployments.apps, pods/exec")}
             {field("Namespace", namespace, "empty: all namespaces")}
             {field("Name", name, "any")}
-            <button class="btn small primary" prop:disabled=move || busy.get() || !resource.with(|r| can_ask(r)) on:click=ask_click>
+            <button class:loading=move || busy.get() class="btn small primary" prop:disabled=move || busy.get() || !resource.with(|r| can_ask(r)) on:click=ask_click>
                 {move || if busy.get() { "Asking…" } else { "Check" }}
             </button>
         </div>
@@ -487,7 +487,7 @@ fn DataSection(store: Store, data: DataSet, namespace: String, name: String) -> 
                 } else if editable {
                     let label = edit_label(secret);
                     view! {
-                        <button class="btn small" prop:disabled=move || starting.get() on:click=begin.clone()>
+                        <button class:loading=move || starting.get() class="btn small" prop:disabled=move || starting.get() on:click=begin.clone()>
                             {move || if starting.get() { "Reading…" } else { label }}
                         </button>
                     }

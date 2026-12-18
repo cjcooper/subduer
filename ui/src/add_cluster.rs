@@ -354,7 +354,7 @@ pub fn AddClusterDialog(store: Store) -> impl IntoView {
                     {move || error.get().map(|e| view! { <pre class="warn add-cluster-error">{e}</pre> })}
                     <div class="modal-actions">
                         <button prop:disabled=move || busy.get() on:click=move |_| close()>"Cancel"</button>
-                        <button class="primary" prop:disabled=move || !ok() on:click=move |_| add()>
+                        <button class="primary" class:loading=move || busy.get() prop:disabled=move || !ok() on:click=move |_| add()>
                             {move || logic::add_label(busy.get(), source.get())}
                         </button>
                     </div>
@@ -492,7 +492,7 @@ fn CloudForm(provider: CloudProvider, cloud: Cloud, existing: RwSignal<Vec<Manag
         cloud.load_clusters(provider);
     };
     let accounts = move || match cloud.accounts.get() {
-        None => view! { <p class="muted">{logic::asking_text(provider)}</p> }.into_any(),
+        None => view! { <p class="muted loading">{logic::asking_text(provider)}</p> }.into_any(),
         Some(Err(e)) => view! {
             <pre class="warn add-cluster-error">{e}</pre>
             <button class="btn small" on:click=move |_| cloud.load_accounts(provider)>"Try again"</button>
@@ -561,7 +561,7 @@ fn ClusterList(provider: CloudProvider, cloud: Cloud, existing: RwSignal<Vec<Man
     let refresh = move |_| cloud.load_clusters(provider);
     let where_label = logic::where_label(provider);
     move || match cloud.clusters.get() {
-        None => view! { <p class="muted">"Listing clusters…"</p> }.into_any(),
+        None => view! { <p class="muted loading">"Listing clusters…"</p> }.into_any(),
         Some(Err(e)) => view! {
             <pre class="warn add-cluster-error">{e}</pre>
             <button class="btn small" on:click=refresh>"Try again"</button>

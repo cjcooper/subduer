@@ -120,7 +120,7 @@ pub fn ForwardDialog(store: Store) -> impl IntoView {
                     .into_any()
                 }
                 (None, None) => view! {
-                    <p class="muted">"Loading ports…"</p>
+                    <p class="muted loading">"Loading ports…"</p>
                     <div class="modal-actions"><button on:click=move |_| close()>"Cancel"</button></div>
                 }
                 .into_any(),
@@ -171,7 +171,7 @@ pub fn ForwardDialog(store: Store) -> impl IntoView {
                         {move || error.get().map(|e| view! { <p class="warn">{e}</p> })}
                         <div class="modal-actions">
                             <button prop:disabled=move || busy.get() on:click=move |_| close()>"Cancel"</button>
-                            <button
+                            <button class:loading=move || busy.get()
                                 class="primary"
                                 prop:disabled=move || local.with(|l| !logic::can_start(busy.get(), chosen.get(), l))
                                 on:click=start
