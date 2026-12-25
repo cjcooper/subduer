@@ -8,6 +8,7 @@ use subduer_types::{Category, ClusterInfo, ClusterOverview, ForwardInfo, PodDeta
 use subduer_types::containers::{self, State};
 
 use crate::columns::{ColumnWidths, ResizableTh};
+use crate::connect_scene::Stage;
 use crate::dropdown::{Choice, Dropdown, plain};
 use crate::logic::app::{self as logic, OpenPlan, Page, column_class, visible};
 pub(crate) use crate::logic::app::{age_since, format_span};
@@ -694,12 +695,18 @@ pub fn App() -> impl IntoView {
         });
     });
 
+    let (scene, connect_started) = crate::connect_scene::follow(store);
+    // Traces and Port Forwards work without a connection, so they stay in view.
+    let scene_shows = Memo::new(move |_| {
+        scene.get() != Stage::Idle && logic::page_needs_cluster(store.traces_open.get(), store.forwards_open.get(), store.no_clusters.get())
+    });
+
     view! {
         <div class="app">
             <TopBar store=store />
             <div class="body">
                 <Sidebar store=store />
-                <main class="main">
+                <main class="main" class:connecting=move || scene_shows.get() && scene.get() == Stage::Connecting>
                     {move || match logic::page(
                         store.traces_open.get(),
                         store.forwards_open.get(),
@@ -714,6 +721,9 @@ pub fn App() -> impl IntoView {
                         Page::Overview => view! { <crate::overview::Overview store=store /> }.into_any(),
                         Page::Resources => view! { <ResourceView store=store /> }.into_any(),
                     }}
+                    <Show when=move || scene_shows.get()>
+                        <crate::connect_scene::ConnectScene store=store stage=scene started=connect_started />
+                    </Show>
                 </main>
                 <DetailPanel store=store />
             </div>

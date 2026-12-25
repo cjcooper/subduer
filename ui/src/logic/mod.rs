@@ -10,6 +10,7 @@ pub mod chart;
 pub mod clusters;
 pub mod columns;
 pub mod compare;
+pub mod connect_scene;
 pub mod context_picker;
 pub mod delete;
 pub mod download;

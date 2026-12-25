@@ -300,7 +300,36 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 /* Main table */
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Connecting (connect_scene.rs): the scene covers the page, dark in either
+   appearance. The page behind is hidden, so nothing covered takes focus, until
+   the scene leaves; then clicks go straight through to it. */
+.main.connecting > :not(.connect-scene) { visibility: hidden; }
+.connect-scene {
+  position: absolute; inset: 0; z-index: 4; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default;
+  animation: connect-in 0.35s ease-out;
+}
+.connect-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.connect-text {
+  position: absolute; left: 0; right: 0; top: 73%; padding: 0 24px; text-align: center; pointer-events: none;
+  color: #fff; transition: opacity 0.2s, transform 0.3s ease-in;
+}
+.connect-label { font-size: 12px; font-weight: 600; letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase; opacity: 0.8; text-shadow: 0 0 12px #000; }
+.connect-name {
+  margin: 4px auto 0; max-width: 900px; padding: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: clamp(24px, 3.6vw, 46px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.2;
+  background: linear-gradient(100deg, #fff 0%, var(--glow-a) 22%, var(--glow-b) 45%, #fff 55%, var(--glow-c) 75%, #fff 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75));
+  animation: connect-shimmer 5s linear infinite alternate;
+}
+.connect-wait { min-height: 1.5em; margin-top: 6px; font-size: 13px; opacity: 0.9; font-variant-numeric: tabular-nums; text-shadow: 0 0 8px #000, 0 1px 3px #000; }
+.connect-scene.arriving, .connect-scene.fading { pointer-events: none; }
+.connect-scene.arriving .connect-text { opacity: 0; transform: scale(1.25); }
+.connect-scene.fading { opacity: 0; transition: opacity 0.2s; }
+@keyframes connect-in { from { opacity: 0; } }
+@keyframes connect-shimmer { to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .connect-scene, .connect-name { animation: none; } }
 .resource-header { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 8px; }
 .resource-header h1 { margin: 0; font-size: 18px; }
 .resource-header .search { width: 240px; min-width: 110px; flex-shrink: 1; }
@@ -887,7 +916,8 @@ button.link:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
 /* `data-inactive` on the root: the window isn't focused or can't be seen.
    Endless animations keep the window redrawing, so they wait meanwhile. */
-:root[data-inactive] .rec-dot { animation-play-state: paused; }
+:root[data-inactive] .rec-dot,
+:root[data-inactive] .connect-name { animation-play-state: paused; }
 .trace-warn { flex-shrink: 0; }
 .trace-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
 .trace-level {

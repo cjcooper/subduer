@@ -9,6 +9,7 @@ mod capture;
 mod chart;
 mod columns;
 mod compare;
+mod connect_scene;
 mod delete;
 mod download;
 mod dropdown;

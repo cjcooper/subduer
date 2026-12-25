@@ -2,6 +2,8 @@
 // watch=stop (the Pods watch gives up), check=fail|ok|late (late: fails once three refreshes have) (the connection check after a watch or refreshes give up),
 // overview=fail (every Cluster page refresh fails), overview=hang (the first refresh never answers),
 // vpn=drop (the background check fails until Connect is clicked; nothing else errors),
+// slow=<ms> (connecting takes that long), hang=1 (it never answers), ctx=<name>, prod=1 (a production context),
+// scene=1 (the title says whether the connecting scene shows, its stage and what's painted),
 // click=connect|retry|refresh (clicks that button), at=<ms> (when to click; the title follows 1s later).
 // The title reports the backend calls by name and what the page shows.
 (function () {
@@ -9,6 +11,7 @@
   const listeners = {};
   const calls = [];
   let connects = 0;
+  const ctx = params.get('ctx') || 'acme-uat';
   const kinds = [{ kind: { group: '', version: 'v1', kind: 'Pod', plural: 'pods', namespaced: true }, verbs: ['list', 'watch', 'get'], category: 'Workloads' }];
   const expired = 'exec plugin: token has expired; run your sign-in command again';
   const table = (stopped) => ({
@@ -21,11 +24,13 @@
     core: { invoke: async (cmd, args) => {
       calls.push(cmd);
       if (calls.length === 1) start();
-      if (cmd === 'list_contexts') return { contexts: [{ name: 'acme-uat', cluster: 'acme-uat', namespace: null, prod_like: false, unlocked: false }], current: 'acme-uat' };
+      if (cmd === 'list_contexts') return { contexts: [{ name: ctx, cluster: ctx, namespace: null, prod_like: params.has('prod'), unlocked: false }], current: ctx };
       if (cmd === 'connect') {
         connects += 1;
+        if (params.has('hang')) return new Promise(() => {});
+        if (params.get('slow')) await new Promise((done) => setTimeout(done, Number(params.get('slow'))));
         if (params.get('start') === 'fail' && connects === 1) throw expired;
-        return { context: 'acme-uat', kinds, namespaces: ['shop'] };
+        return { context: ctx, kinds, namespaces: ['shop'] };
       }
       if (cmd === 'watch_resources') {
         // The first watch gives up when asked to; a Retry or a new connection works.
@@ -52,6 +57,15 @@
   };
   // Timers count from the app's first call: under virtual time, a long budget can otherwise run out
   // the clock while the WebAssembly is still loading.
+  function scene() {
+    const el = document.querySelector('.connect-scene');
+    if (!el) return 'scene=none';
+    const canvas = el.querySelector('canvas');
+    const main = document.querySelector('main');
+    const [, , , alpha] = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
+    const covers = el.clientWidth === main.clientWidth && el.clientHeight === main.clientHeight;
+    return `scene=${el.className.replace('connect-scene', '').trim() || 'connecting'} covers=${covers} painted=${alpha === 255}`;
+  }
   function start() {
     const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
     const pods = !params.get('overview');
@@ -66,6 +80,7 @@
     setTimeout(() => {
       const count = (c) => calls.filter((x) => x === c).length;
       document.title = `connect=${count('connect')} watch=${count('watch_resources')} check=${count('check_connection')} overview=${count('cluster_overview')}`
+        + (params.has('scene') ? ` ${scene()}` : '')
         + ` connect-button=${!!button('Connect')} retry-button=${!!button('Retry')}`;
     }, at + 1000);
   }

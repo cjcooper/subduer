@@ -149,6 +149,11 @@ pub(crate) fn page(traces_open: bool, forwards_open: bool, no_clusters: bool, di
     }
 }
 
+/// Whether the page shown is about the cluster, so connecting covers it.
+pub(crate) fn page_needs_cluster(traces_open: bool, forwards_open: bool, no_clusters: bool) -> bool {
+    !matches!(page(traces_open, forwards_open, no_clusters, false, false), Page::Traces | Page::Forwards | Page::NoClusters)
+}
+
 pub(crate) fn not_connected_title(context: Option<&str>) -> String {
     format!("Not connected to {}", context.unwrap_or_default())
 }
