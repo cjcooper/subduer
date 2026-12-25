@@ -8,7 +8,7 @@
 //! credentials (`~/.docker/config.json` and its credential helpers), the AWS
 //! CLI for ECR, then none. They're never logged or returned.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::Duration;
@@ -24,6 +24,7 @@ use oci_client::secrets::RegistryAuth;
 use oci_client::Reference;
 use serde_json::Value;
 use tokio::io::AsyncWriteExt;
+use url::Url;
 
 use crate::types::{ImageLayer, ImageMetadata};
 use crate::{Error, Result};
@@ -336,6 +337,7 @@ async fn pull(
         platform_resolver: Some(Box::new(move |entries: &[ImageIndexEntry]| pick_platform(entries, &os, &arch))),
         connect_timeout: Some(Duration::from_secs(10)),
         user_agent: concat!("subduer/", env!("CARGO_PKG_VERSION")),
+        trusted_token_origins: trusted_token_origins(),
         ..Default::default()
     };
     // reqwest uses rustls' process-wide provider: the same one (ring) kube
@@ -346,6 +348,15 @@ async fn pull(
     let _ =rustls::crypto::ring::default_provider().install_default();
     // A new client each time: it keeps the first credentials it's given.
     oci_client::Client::new(config).pull_manifest_and_config_and_list_digest(reference, auth).await
+}
+
+/// Registries whose token server is on another host. oci-client trusts only
+/// the registry's own origin (and Docker Hub's auth.docker.io) by default.
+fn trusted_token_origins() -> HashMap<String, Vec<Url>> {
+    [("registry.gitlab.com", "https://gitlab.com")]
+        .into_iter()
+        .map(|(registry, origin)| (registry.to_owned(), vec![Url::parse(origin).expect("a valid URL")]))
+        .collect()
 }
 
 /// The index entry for the node's platform.
@@ -359,7 +370,7 @@ pub(crate) fn pick_platform(entries: &[ImageIndexEntry], os: &str, arch: &str) -
 /// The registry wants other credentials.
 pub(crate) fn denied(e: &OciDistributionError) -> bool {
     match e {
-        OciDistributionError::UnauthorizedError { .. } | OciDistributionError::AuthenticationFailure(_) => true,
+        OciDistributionError::UnauthorizedError { .. } | OciDistributionError::AuthenticationFailure { .. } => true,
         OciDistributionError::ServerError { code, .. } => matches!(code, 401 | 403),
         OciDistributionError::RegistryError { envelope, .. } => {
             envelope.errors.iter().any(|e| matches!(e.code, OciErrorCode::Unauthorized | OciErrorCode::Denied))
@@ -381,6 +392,9 @@ fn fetch_error(reference: &Reference, (os, arch): &(String, String), e: &OciDist
         }
         _ if codes(&[OciErrorCode::Toomanyrequests]) => format!("{} is limiting requests; try again later", reference.registry()),
         OciDistributionError::RequestError(err) => format!("couldn't reach {}: {err}", reference.registry()),
+        OciDistributionError::UntrustedTokenRealm { .. } => {
+            format!("{} sends sign-ins to a token server on another host, which subduer doesn't trust with credentials", reference.registry())
+        }
         OciDistributionError::GenericError(Some(m)) if m.contains("platform") => format!("{image} has no {os}/{arch} image"),
         other => format!("couldn't read {image}: {other}"),
     }

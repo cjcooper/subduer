@@ -158,6 +158,7 @@ fn helper_answers() {
 fn denied_errors_move_on_to_the_next_credentials() {
     use oci_client::errors::{OciEnvelope, OciError};
     let envelope = |code| OciDistributionError::RegistryError {
+        code: 400,
         envelope: OciEnvelope { errors: vec![OciError { code, message: String::new(), detail: Value::Null }] },
         url: "u".into(),
     };
@@ -167,6 +168,8 @@ fn denied_errors_move_on_to_the_next_credentials() {
     assert!(!denied(&envelope(OciErrorCode::ManifestUnknown)));
     assert!(!denied(&OciDistributionError::ServerError { code: 500, url: "u".into(), message: String::new() }));
     assert!(!denied(&OciDistributionError::GenericError(None)));
+    assert!(denied(&OciDistributionError::AuthenticationFailure { status: 401, reason: String::new() }));
+    assert!(!denied(&OciDistributionError::UntrustedTokenRealm { registry: "r".into() }));
     let r = pinned_reference("acme/app:1", None).unwrap();
     let p = ("linux".to_owned(), "arm64".to_owned());
     let not_found = fetch_error(&r, &p, &OciDistributionError::ImageManifestNotFoundError("x".into()));
@@ -544,4 +547,22 @@ async fn failing_tools_are_reported_and_skipped() {
     let err = fetch(&r, &p, sources, &env).await.unwrap_err().to_string();
     assert!(err.contains("with each of: AWS CLI (couldn't run aws: "), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn untrusted_token_servers_are_named() {
+    let r = pinned_reference("registry.example.com/acme/app:1", None).unwrap();
+    let p = ("linux".to_owned(), "arm64".to_owned());
+    let e = OciDistributionError::UntrustedTokenRealm { registry: "registry.example.com".into() };
+    assert_eq!(
+        fetch_error(&r, &p, &e),
+        "registry.example.com sends sign-ins to a token server on another host, which subduer doesn't trust with credentials"
+    );
+}
+
+#[test]
+fn gitlab_may_use_its_own_token_server() {
+    let origins = trusted_token_origins();
+    let gitlab = pinned_reference("registry.gitlab.com/acme/app:1", None).unwrap();
+    assert_eq!(origins[gitlab.resolve_registry()], vec![Url::parse("https://gitlab.com").unwrap()]);
 }
