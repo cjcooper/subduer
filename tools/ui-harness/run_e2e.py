@@ -395,6 +395,11 @@ SCENARIOS = [
     S("conn/startup-fail", "connstub.js", "start=fail",
       has=["Not connected to acme-uat", "token has expired", "connect=1", "connect-button=true"]),
     # The Pods clicks come before the sidebar exists, so this lands on the Cluster page.
+    # The scene fills the pane while connecting, says so if it's slow, and goes once connected or failed.
+    S("conn/scene", "connstub.js", "hang=1&scene=1&at=1500", has=["scene=connecting covers=true painted=true", "Connecting to", "acme-uat"], lacks=["Waiting for the cluster"], budget=3000),
+    S("conn/scene-slow", "connstub.js", "hang=1&scene=1&at=5000", has=["scene=connecting", "Waiting for the cluster to answer"], budget=7000),
+    S("conn/scene-leaves", "connstub.js", "slow=1500&scene=1&at=4000", has=["scene=none", "stub: no overview", "connect-button=false"], lacks=["Connecting to"]),
+    S("conn/scene-failed", "connstub.js", "slow=1500&start=fail&scene=1&at=4000", has=["scene=none", "Not connected to acme-uat", "connect-button=true"], lacks=["Connecting to"]),
     S("conn/startup-connect", "connstub.js", "start=fail&click=connect",
       has=["connect=2", "connect-button=false", "overview=1"], lacks=["Not connected"]),
     S("conn/watch-lost", "connstub.js", "watch=stop&check=fail",

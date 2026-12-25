@@ -28,6 +28,14 @@ fn row(namespace: Option<&str>, name: &str) -> ResourceRow {
 }
 
 #[test]
+fn connecting_covers_only_pages_about_the_cluster() {
+    assert!(page_needs_cluster(false, false, false));
+    assert!(!page_needs_cluster(true, false, false));
+    assert!(!page_needs_cluster(false, true, false));
+    assert!(!page_needs_cluster(false, false, true));
+}
+
+#[test]
 fn format_span_picks_units_at_boundaries() {
     assert_eq!(format_span(0), "0s");
     assert_eq!(format_span(45), "45s");
