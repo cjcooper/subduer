@@ -7,11 +7,6 @@
     ],
     "macOS": {
       "minimumSystemVersion": "11.0"
-    },
-    "icon": [
-      "icons/festive-512.png",
-      "icons/festive/icon.icns",
-      "icons/festive/AppIcon.icon"
-    ]
+    }
   }
 }

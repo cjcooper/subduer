@@ -30,7 +30,7 @@
   window.__TAURI__ = {
     core: { invoke: async (cmd) => {
       // Every window asks these at start; not part of the flow under test.
-      if (['system_accent', 'festive', 'set_window_shown'].includes(cmd)) return cmd === 'festive' ? false : null;
+      if (['system_accent', 'set_window_shown'].includes(cmd)) return null;
       if (cmd === 'power_state') return { on_battery: false, low_power: false };
       sent.push(cmd);
       if (cmd === 'capture_session') return session;

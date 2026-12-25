@@ -7,7 +7,6 @@ mod commands;
 mod desktop_entry;
 mod editor;
 mod exec;
-mod festive;
 mod forward;
 mod kubeconfig_watch;
 mod logs;
@@ -335,7 +334,6 @@ fn handlers<R: Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
             commands::set_unsaved,
             commands::set_app_theme,
             accent::system_accent,
-            festive::festive,
             vibrancy::set_transparency,
             about::about_info,
             about::close_about,
