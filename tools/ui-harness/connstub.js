@@ -3,7 +3,7 @@
 // overview=fail (every Cluster page refresh fails), overview=hang (the first refresh never answers),
 // vpn=drop (the background check fails until Connect is clicked; nothing else errors),
 // slow=<ms> (connecting takes that long), hang=1 (it never answers), ctx=<name>, prod=1 (a production context),
-// scene=1 (the title says whether the connecting scene shows, its stage and what's painted),
+// sections=1 (a kind in most sidebar sections), scene=1 (the title says whether the connecting scene shows, its stage and what's painted),
 // click=connect|retry|refresh (clicks that button), at=<ms> (when to click; the title follows 1s later).
 // The title reports the backend calls by name and what the page shows.
 (function () {
@@ -12,7 +12,9 @@
   const calls = [];
   let connects = 0;
   const ctx = params.get('ctx') || 'acme-uat';
-  const kinds = [{ kind: { group: '', version: 'v1', kind: 'Pod', plural: 'pods', namespaced: true }, verbs: ['list', 'watch', 'get'], category: 'Workloads' }];
+  const extra = !params.has('sections') ? [] : ['Config', 'Network', 'Storage', 'Namespaces', 'AccessControl', 'Helm', 'Aws', 'CustomResources']
+    .map((category) => ({ kind: { group: `${category.toLowerCase()}.test`, version: 'v1', kind: `${category}Thing`, plural: 'things', namespaced: true }, verbs: ['list'], category }));
+  const kinds = [...extra, { kind: { group: '', version: 'v1', kind: 'Pod', plural: 'pods', namespaced: true }, verbs: ['list', 'watch', 'get'], category: 'Workloads' }];
   const expired = 'exec plugin: token has expired; run your sign-in command again';
   const table = (stopped) => ({
     watch_id: calls.filter((c) => c === 'watch_resources').length,
@@ -61,9 +63,9 @@
     const el = document.querySelector('.connect-scene');
     if (!el) return 'scene=none';
     const canvas = el.querySelector('canvas');
-    const main = document.querySelector('main');
+    const body = document.querySelector('.body');
     const [, , , alpha] = canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
-    const covers = el.clientWidth === main.clientWidth && el.clientHeight === main.clientHeight;
+    const covers = el.clientWidth === body.clientWidth && el.clientHeight === body.clientHeight;
     return `scene=${el.className.replace('connect-scene', '').trim() || 'connecting'} covers=${covers} painted=${alpha === 255}`;
   }
   function start() {

@@ -96,3 +96,22 @@ fn the_globe_is_round_and_joined_up() {
     assert!(links.iter().all(|(a, b)| a < b));
     assert!((0..48).all(|i| links.iter().filter(|(a, b)| *a == i || *b == i).count() >= 3));
 }
+
+#[test]
+fn ghost_rows_fit_the_sidebar() {
+    let rows = ghost_rows(230.0, 150.0, 860.0);
+    assert_eq!(rows.len(), 12);
+    assert!(rows[0] > 150.0);
+    let short = ghost_rows(230.0, 150.0, 300.0);
+    assert!(!short.is_empty() && short.iter().all(|y| *y < 300.0));
+    assert!(ghost_rows(230.0, 400.0, 300.0).is_empty());
+    assert!(ghost_rows(60.0, 150.0, 860.0).is_empty());
+}
+
+#[test]
+fn a_curve_runs_from_end_to_end() {
+    let p = [(0.0, 0.0), (10.0, 0.0), (20.0, 50.0), (30.0, 50.0)];
+    assert_eq!(bezier(p, 0.0), (0.0, 0.0));
+    assert_eq!(bezier(p, 1.0), (30.0, 50.0));
+    assert_eq!(bezier(p, 0.5), (15.0, 25.0));
+}

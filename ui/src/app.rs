@@ -695,18 +695,23 @@ pub fn App() -> impl IntoView {
         });
     });
 
-    let (scene, connect_started) = crate::connect_scene::follow(store);
+    let scene = crate::connect_scene::follow(store);
     // Traces and Port Forwards work without a connection, so they stay in view.
     let scene_shows = Memo::new(move |_| {
-        scene.get() != Stage::Idle && logic::page_needs_cluster(store.traces_open.get(), store.forwards_open.get(), store.no_clusters.get())
+        scene.stage.get() != Stage::Idle && logic::page_needs_cluster(store.traces_open.get(), store.forwards_open.get(), store.no_clusters.get())
     });
 
     view! {
         <div class="app">
             <TopBar store=store />
-            <div class="body">
+            <div
+                class="body"
+                class:connecting=move || scene_shows.get() && scene.stage.get() == Stage::Connecting
+                class:landing=move || scene.landing.get()
+                style=move || scene_shows.get().then(|| scene.colours())
+            >
                 <Sidebar store=store />
-                <main class="main" class:connecting=move || scene_shows.get() && scene.get() == Stage::Connecting>
+                <main class="main">
                     {move || match logic::page(
                         store.traces_open.get(),
                         store.forwards_open.get(),
@@ -721,11 +726,11 @@ pub fn App() -> impl IntoView {
                         Page::Overview => view! { <crate::overview::Overview store=store /> }.into_any(),
                         Page::Resources => view! { <ResourceView store=store /> }.into_any(),
                     }}
-                    <Show when=move || scene_shows.get()>
-                        <crate::connect_scene::ConnectScene store=store stage=scene started=connect_started />
-                    </Show>
                 </main>
                 <DetailPanel store=store />
+                <Show when=move || scene_shows.get()>
+                    <crate::connect_scene::ConnectScene store=store scene=scene />
+                </Show>
             </div>
             <UnlockDialog store=store />
             <crate::delete::DeleteDialog store=store />

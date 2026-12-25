@@ -18,6 +18,9 @@ pub(crate) enum Stage {
 pub(crate) const ARRIVE_MS: f64 = 950.0;
 pub(crate) const FADE_MS: f64 = 220.0;
 
+/// From connecting to the last of the sidebar's sections landing (as in app.css).
+pub(crate) const LANDING_MS: f64 = 1700.0;
+
 /// A connect quicker than this gets the fade: an iris on a scene that has
 /// barely appeared is only a flash.
 const MIN_SHOWN_MS: f64 = 450.0;
@@ -140,6 +143,23 @@ pub(crate) fn iris(p: f64, reach: f64) -> f64 {
     let p = p.clamp(0.0, 1.0);
     // A held breath, then it bursts open.
     reach * 1.25 * ease(((p - 0.12) / 0.88).max(0.0)).powf(1.35)
+}
+
+/// Where the sidebar's rows-to-be go: the middle of each, from below its fixed
+/// entries down, spaced like the closed sections that replace them. None when the sidebar is too narrow to show them.
+pub(crate) fn ghost_rows(side: f64, from: f64, height: f64) -> Vec<f64> {
+    const STEP: f64 = 40.0;
+    if side < 110.0 {
+        return vec![];
+    }
+    (0..12).map(|i| from + 28.0 + STEP * f64::from(i)).take_while(|y| y + 14.0 < height).collect()
+}
+
+/// A point `t` (0..1) of the way along a cubic curve.
+pub(crate) fn bezier(p: [(f64, f64); 4], t: f64) -> (f64, f64) {
+    let u = 1.0 - t;
+    let k = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+    (0..4).fold((0.0, 0.0), |(x, y), i| (x + k[i] * p[i].0, y + k[i] * p[i].1))
 }
 
 /// Small, fast and seeded: the scene needs scatter, not secrets.

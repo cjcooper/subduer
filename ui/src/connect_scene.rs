@@ -1,6 +1,7 @@
-//! The full-pane scene while a window connects: a warp tunnel into a neon helm
-//! inside a turning globe of nodes, in the cluster's own colours. Once connected
-//! it opens like an iris onto the page, which is already live behind it.
+//! The scene while a window connects: a warp tunnel into a neon helm inside a
+//! turning globe of nodes, in the cluster's own colours. It runs behind the
+//! sidebar too, which turns to glass while light streams from the helm into the
+//! rows its sections will fill. Once connected it opens like an iris onto the page, which is already live behind it.
 //! Drawn on one 2D canvas; it stands still with reduced motion or when the
 //! window isn't in front. Geometry and wording are in
 //! [`crate::logic::connect_scene`].
@@ -42,11 +43,34 @@ fn in_front() -> bool {
     untrack(crate::power::activity) == Activity::Active
 }
 
-/// Follows the store's connects: which stage the scene is in, and when the
-/// current connect began (ms).
-pub(crate) fn follow(store: Store) -> (RwSignal<Stage>, RwSignal<f64>) {
+/// What the window knows about its scene.
+#[derive(Clone, Copy)]
+pub(crate) struct Following {
+    pub(crate) stage: RwSignal<Stage>,
+    /// When the current connect began (ms).
+    started: RwSignal<f64>,
+    /// The sidebar's sections are dropping into place.
+    pub(crate) landing: RwSignal<bool>,
+    palette: Memo<Palette>,
+}
+
+impl Following {
+    /// The cluster's colours, for the stylesheet.
+    pub(crate) fn colours(self) -> String {
+        let [a, b, c] = self.palette.get().lights.map(|l| css(l, 1.0));
+        format!("--glow-a:{a};--glow-b:{b};--glow-c:{c}")
+    }
+}
+
+/// Follows the store's connects.
+pub(crate) fn follow(store: Store) -> Following {
     let stage = RwSignal::new(Stage::Idle);
     let started = RwSignal::new(js_sys::Date::now());
+    let landing = RwSignal::new(false);
+    let palette = Memo::new(move |_| {
+        let prod = store.current_context().is_some_and(|c| c.prod_like);
+        store.context.with(|c| logic::palette_for(c.as_deref().unwrap_or_default(), prod))
+    });
     Effect::new(move |_| {
         let connecting = store.connecting.get();
         // Tracked: another context picked while connecting starts over.
@@ -61,6 +85,19 @@ pub(crate) fn follow(store: Store) -> (RwSignal<Stage>, RwSignal<f64>) {
         if next != was {
             stage.set(next);
         }
+        if landing.get_untracked() != (next == Stage::Arriving) {
+            landing.set(next == Stage::Arriving);
+        }
+        if next == Stage::Arriving {
+            set_timeout(
+                move || {
+                    if store.generation.get_untracked() == generation {
+                        landing.set(false);
+                    }
+                },
+                Duration::from_millis(logic::LANDING_MS as u64),
+            );
+        }
         if let Some(ms) = logic::leaves_after(next) {
             set_timeout(
                 move || {
@@ -72,11 +109,12 @@ pub(crate) fn follow(store: Store) -> (RwSignal<Stage>, RwSignal<f64>) {
             );
         }
     });
-    (stage, started)
+    Following { stage, started, landing, palette }
 }
 
 #[component]
-pub(crate) fn ConnectScene(store: Store, stage: RwSignal<Stage>, started: RwSignal<f64>) -> impl IntoView {
+pub(crate) fn ConnectScene(store: Store, scene: Following) -> impl IntoView {
+    let Following { stage, started, palette, .. } = scene;
     let canvas = NodeRef::<html::Canvas>::new();
     let secs = RwSignal::new(0_u64);
     let tick = move || secs.set(((js_sys::Date::now() - started.get_untracked()).max(0.0) / 1000.0) as u64);
@@ -87,16 +125,6 @@ pub(crate) fn ConnectScene(store: Store, stage: RwSignal<Stage>, started: RwSign
     if let Ok(clock) = set_interval_with_handle(tick, Duration::from_secs(1)) {
         on_cleanup(move || clock.clear());
     }
-
-    let palette = Memo::new(move |_| {
-        let prod = store.current_context().is_some_and(|c| c.prod_like);
-        store.context.with(|c| logic::palette_for(c.as_deref().unwrap_or_default(), prod))
-    });
-    let colours = move || {
-        let p = palette.get();
-        let [a, b, c] = p.lights.map(|l| css(l, 1.0));
-        format!("--glow-a:{a};--glow-b:{b};--glow-c:{c}")
-    };
 
     // Pointer position from the centre, -1..1 each way; the scene leans with it.
     let lean = Rc::new(Cell::new((0.0, 0.0)));
@@ -168,7 +196,6 @@ pub(crate) fn ConnectScene(store: Store, stage: RwSignal<Stage>, started: RwSign
             class="connect-scene"
             class:arriving=move || stage.get() == Stage::Arriving
             class:fading=move || stage.get() == Stage::Fading
-            style=colours
             on:pointermove=on_move
             on:pointerdown=on_down
         >
@@ -269,6 +296,9 @@ struct Scene {
     mist_ctx: Ctx,
     w: f64,
     h: f64,
+    /// The sidebar's width, and where its fixed entries end.
+    side: f64,
+    rows_from: f64,
     t: f64,
     speed: f64,
     /// How far down the tunnel, and how far the helm has turned.
@@ -317,6 +347,8 @@ impl Scene {
             mist_ctx,
             w: 0.0,
             h: 0.0,
+            side: 0.0,
+            rows_from: 0.0,
             t: 0.0,
             speed: 0.1,
             travelled: 0.0,
@@ -389,7 +421,7 @@ impl Scene {
     }
 
     fn centre(&self) -> (f64, f64) {
-        (self.w / 2.0 + self.lean.0 * 14.0, self.h * CENTRE_Y + self.lean.1 * 10.0)
+        ((self.side + self.w) / 2.0 + self.lean.0 * 14.0, self.h * CENTRE_Y + self.lean.1 * 10.0)
     }
 
     fn colour(&self, turn: f64) -> &str {
@@ -438,6 +470,17 @@ impl Scene {
             self.canvas.set_height(ph);
         }
         (self.w, self.h) = (w, h);
+        let top = self.canvas.get_bounding_client_rect().top();
+        let find = |what| document().query_selector(what).ok().flatten().map(|e| e.get_bounding_client_rect());
+        let side = find(".sidebar").map_or(0.0, |r| r.width());
+        self.rows_from = find(".sidebar .top-level-kinds").map_or(0.0, |r| r.bottom() - top);
+        if side != self.side {
+            self.side = side;
+            // The text centres on what's right of the sidebar, as the helm does.
+            if let Some(scene) = self.canvas.parent_element().and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok()) {
+                let _ = web_sys::HtmlElement::style(&scene).set_property("--side", &format!("{side}px"));
+            }
+        }
         let _ = self.ctx.set_transform(scale, 0.0, 0.0, scale, 0.0, 0.0);
     }
 
@@ -448,7 +491,7 @@ impl Scene {
         }
         let (cx, cy) = self.centre();
         let p = self.arriving.map_or(0.0, |s| (s * 1000.0 / logic::ARRIVE_MS).min(1.0));
-        let radius = self.w.min(self.h) * 0.135;
+        let radius = (self.w - self.side).min(self.h) * 0.135;
         let _ = self.ctx.set_global_composite_operation("source-over");
         self.ctx.set_global_alpha(1.0);
         self.ctx.clear_rect(0.0, 0.0, self.w, self.h);
@@ -467,6 +510,7 @@ impl Scene {
             self.paint_globe(cx, cy, r * 1.95, seen, false);
             self.paint_helm(cx, cy, r, seen);
             self.paint_globe(cx, cy, r * 1.95, seen, true);
+            self.paint_streams(cx, cy, radius * 1.95, seen);
         }
         if p > 0.0 {
             self.paint_iris(cx, cy, p);
@@ -659,10 +703,71 @@ impl Scene {
         self.ctx.set_line_cap("round");
     }
 
+    /// Light curving from the globe into the sidebar, lighting up the rows its
+    /// sections will fill.
+    fn paint_streams(&self, cx: f64, cy: f64, r: f64, seen: f64) {
+        for (i, y) in logic::ghost_rows(self.side, self.rows_from, self.h).into_iter().enumerate() {
+            let k = i as f64;
+            let colour = self.colour(k * 0.11 + self.t * 0.03);
+            let trip = (self.t * 0.5 + k * 0.382).fract();
+            // Flares as light arrives, then settles.
+            let flare = (1.0 - trip).powi(4);
+            // Where a section's icon and name go.
+            let (icon, name, end) = (43.0, 60.0, self.side - 16.0);
+            let from = (cx - r * 0.96, cy + (y - cy) * 0.22);
+            let bend = (from.0 - end) * 0.55;
+            let curve = [from, (from.0 - bend, from.1), (end + bend, y), (end, y)];
+            self.ctx.begin_path();
+            self.ctx.move_to(from.0, from.1);
+            self.ctx.bezier_curve_to(curve[1].0, curve[1].1, curve[2].0, curve[2].1, end, y);
+            self.ctx.set_stroke_style_str(colour);
+            self.ctx.set_line_width(1.0);
+            self.ctx.set_global_alpha(seen * (0.16 + 0.3 * flare));
+            self.ctx.stroke();
+            // A comet along it, fading toward its tail.
+            const PARTS: usize = 9;
+            for j in 0..PARTS {
+                // Only the head is round: round joints would add up to beads.
+                self.ctx.set_line_cap(if j == 0 { "round" } else { "butt" });
+                let at = |j: usize| logic::bezier(curve, (trip * 1.12 - j as f64 * 0.013).clamp(0.0, 1.0));
+                let ((x0, y0), (x1, y1)) = (at(j + 1), at(j));
+                if x0 == x1 {
+                    continue;
+                }
+                self.line(x0, y0, x1, y1);
+                let fade = 1.0 - j as f64 / PARTS as f64;
+                self.neon(if j == 0 { "#fff" } else { colour }, 0.8 + 1.8 * fade, seen * fade);
+            }
+            self.ctx.set_line_cap("round");
+            // The row: a small heptagon where the icon goes, and a bar for the name.
+            self.ctx.begin_path();
+            for s in 0..SIDES {
+                let a = self.t * 0.6 + k + TAU * s as f64 / SIDES as f64;
+                let (px, py) = (icon + a.cos() * 7.0, y + a.sin() * 7.0);
+                if s == 0 { self.ctx.move_to(px, py) } else { self.ctx.line_to(px, py) }
+            }
+            self.ctx.close_path();
+            self.neon(colour, 1.3, seen * (0.45 + 0.55 * flare));
+            let length = (end - name) * (0.45 + 0.4 * (k * 2.3).sin().abs());
+            self.line(name, y, name + length, y);
+            self.neon(colour, 3.0, seen * (0.22 + 0.6 * flare));
+        }
+        if self.side > 0.0 {
+            // The sidebar's edge, with a light running down it.
+            let x = self.side - 0.5;
+            self.line(x, 0.0, x, self.h);
+            self.neon(self.colour(self.t * 0.05), 1.0, seen * 0.55);
+            let y = (self.t * 0.33).fract() * (self.h + 160.0);
+            self.line(x, y - 160.0, x, y);
+            self.neon("#fff", 1.4, seen * 0.8);
+        }
+    }
+
     /// Cuts a widening hole, so the page behind shows, inside a shock wave.
     fn paint_iris(&self, cx: f64, cy: f64, p: f64) {
         let ctx = &self.ctx;
-        let reach = self.w.hypot(self.h) * 0.62;
+        // The farthest corner, which is behind the sidebar.
+        let reach = cx.max(self.w - cx).hypot(cy.max(self.h - cy));
         let flash = (1.0 - (p - 0.16).abs() / 0.16).max(0.0);
         if flash > 0.0 {
             self.glow(cx, cy, reach * (0.35 + p * 2.0), [255.0; 3], flash * 0.85);

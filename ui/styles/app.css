@@ -162,7 +162,7 @@ button, input, select { font: inherit; color: inherit; }
 :root[data-vibrancy], :root[data-vibrancy] body { background: transparent; }
 :root[data-vibrancy] .topbar, :root[data-vibrancy] .sidebar { background: transparent; }
 :root[data-vibrancy] .main { background: var(--bg); }
-.body { display: flex; flex: 1; min-height: 0; }
+.body { position: relative; display: flex; flex: 1; min-height: 0; }
 .spacer { flex: 1; }
 .muted { color: var(--muted); }
 /* Waiting on something: a small spinner before the text. On a busy button it
@@ -300,18 +300,45 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 /* Main table */
-.main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
-/* Connecting (connect_scene.rs): the scene covers the page, dark in either
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* Connecting (connect_scene.rs): the scene covers the page and runs behind
+   the sidebar,  dark in either
    appearance. The page behind is hidden, so nothing covered takes focus, until
    the scene leaves; then clicks go straight through to it. */
-.main.connecting > :not(.connect-scene) { visibility: hidden; }
+.body.connecting > .main > * { visibility: hidden; }
+/* The sidebar is glass over the scene, so it takes dark colours in either appearance. */
+.body.connecting > .sidebar {
+  position: relative; z-index: 5; color-scheme: dark; color: var(--text); background: rgba(6, 8, 22, 0.42); border-right-color: transparent;
+  --text: #f1f5fb; --muted: #b6c0d2; --bg: rgba(4, 6, 18, 0.5); --border: rgba(255, 255, 255, 0.2);
+  --row-hover: rgba(255, 255, 255, 0.12); --accent: #fff; --accent-soft: color-mix(in srgb, var(--glow-a) 28%, transparent);
+  animation: connect-in 0.35s ease-out;
+}
+.body.connecting > .sidebar .nav-icon { color: var(--glow-a); opacity: 1; filter: drop-shadow(0 0 5px var(--glow-a)); }
+.body.connecting > .sidebar .kind.active { box-shadow: inset 0 0 0 1px var(--glow-a), 0 0 14px -2px var(--glow-a); }
+.body.connecting > .pane-resizer { z-index: 6; }
+/* Connected: as the iris' edge sweeps over the sidebar, its sections land one
+   after another. All done within LANDING_MS. */
+.body.landing .kinds { overflow-x: hidden; }
+.body.landing .kind-section { animation: section-land 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: 1.15s; }
+.body.landing .kind-section:nth-child(2) { animation-delay: 0.52s; }
+.body.landing .kind-section:nth-child(3) { animation-delay: 0.58s; }
+.body.landing .kind-section:nth-child(4) { animation-delay: 0.64s; }
+.body.landing .kind-section:nth-child(5) { animation-delay: 0.7s; }
+.body.landing .kind-section:nth-child(6) { animation-delay: 0.76s; }
+.body.landing .kind-section:nth-child(7) { animation-delay: 0.82s; }
+.body.landing .kind-section:nth-child(8) { animation-delay: 0.88s; }
+.body.landing .kind-section:nth-child(9) { animation-delay: 0.94s; }
+.body.landing .kind-section:nth-child(10) { animation-delay: 1s; }
+.body.landing .kind-section:nth-child(11) { animation-delay: 1.06s; }
+.body.landing .kind-section:nth-child(12) { animation-delay: 1.12s; }
+@keyframes section-land { from { opacity: 0; transform: translateX(46px); filter: brightness(2.2) saturate(2); } }
 .connect-scene {
   position: absolute; inset: 0; z-index: 4; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default;
   animation: connect-in 0.35s ease-out;
 }
 .connect-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .connect-text {
-  position: absolute; left: 0; right: 0; top: 73%; padding: 0 24px; text-align: center; pointer-events: none;
+  position: absolute; left: var(--side, 0); right: 0; top: 73%; padding: 0 24px; text-align: center; pointer-events: none;
   color: #fff; transition: opacity 0.2s, transform 0.3s ease-in;
 }
 .connect-label { font-size: 12px; font-weight: 600; letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase; opacity: 0.8; text-shadow: 0 0 12px #000; }
@@ -329,7 +356,7 @@ button, input, select { font: inherit; color: inherit; }
 .connect-scene.fading { opacity: 0; transition: opacity 0.2s; }
 @keyframes connect-in { from { opacity: 0; } }
 @keyframes connect-shimmer { to { background-position: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { .connect-scene, .connect-name { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .connect-scene, .connect-name, .body.connecting > .sidebar { animation: none; } }
 .resource-header { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 8px; }
 .resource-header h1 { margin: 0; font-size: 18px; }
 .resource-header .search { width: 240px; min-width: 110px; flex-shrink: 1; }
