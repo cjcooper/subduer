@@ -3,7 +3,7 @@ Third-party notices for Subduer
 Subduer includes the software listed below. Each license is reproduced
 with the crates it covers.
 
-  474 crate(s) under MIT License
+  470 crate(s) under MIT License
   20 crate(s) under ISC License
   20 crate(s) under Unicode License v3
   16 crate(s) under Apache License 2.0
@@ -718,7 +718,7 @@ Apache License 2.0
 
 Used by:
   moxcms 0.8.2 (https://github.com/awxkee/moxcms.git)
-  pxfm 0.2.2 (https://github.com/awxkee/pxfm)
+  pxfm 0.2.5 (https://github.com/awxkee/pxfm)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -1555,7 +1555,7 @@ Apache License 2.0
 
 Used by:
   dpi 0.1.2 (https://github.com/rust-windowing/winit)
-  tao 0.38.0 (https://github.com/tauri-apps/tao)
+  tao 0.38.1 (https://github.com/tauri-apps/tao)
 
 Apache License
                            Version 2.0, January 2004
@@ -2819,7 +2819,7 @@ pub(super) mod x86_64;
 ISC License
 
 Used by:
-  inotify-sys 0.1.8 (https://github.com/hannobraun/inotify-sys)
+  inotify-sys 0.1.9 (https://github.com/hannobraun/inotify-sys)
 
 Copyright (c) Hanno Braun and contributors
 
@@ -3130,8 +3130,6 @@ MIT License
 Used by:
   core-foundation-sys 0.8.7 (https://github.com/servo/core-foundation-rs)
   core-foundation 0.10.1 (https://github.com/servo/core-foundation-rs)
-  core-graphics-types 0.2.0 (https://github.com/servo/core-foundation-rs)
-  core-graphics 0.25.0 (https://github.com/servo/core-foundation-rs)
   string_cache 0.11.0 (https://github.com/servo/string-cache)
 
 Copyright (c) 2012-2013 Mozilla Foundation
@@ -3234,16 +3232,16 @@ MIT License
 
 Used by:
   cfg-if 1.0.5 (https://github.com/rust-lang/cfg-if)
-  js-sys 0.3.107 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys)
+  js-sys 0.3.109 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys)
   openssl-probe 0.2.2 (https://github.com/rustls/openssl-probe)
   socket2 0.6.7 (https://github.com/rust-lang/socket2)
   stacker 0.1.25 (https://github.com/rust-lang/stacker)
-  wasm-bindgen-futures 0.4.80 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures)
-  wasm-bindgen-macro-support 0.2.130 (https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support)
-  wasm-bindgen-macro 0.2.130 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro)
-  wasm-bindgen-shared 0.2.130 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared)
-  wasm-bindgen 0.2.130 (https://github.com/wasm-bindgen/wasm-bindgen)
-  web-sys 0.3.107 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys)
+  wasm-bindgen-futures 0.4.82 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures)
+  wasm-bindgen-macro-support 0.2.132 (https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support)
+  wasm-bindgen-macro 0.2.132 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro)
+  wasm-bindgen-shared 0.2.132 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared)
+  wasm-bindgen 0.2.132 (https://github.com/wasm-bindgen/wasm-bindgen)
+  web-sys 0.3.109 (https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys)
 
 Copyright (c) 2014 Alex Crichton
 
@@ -3364,7 +3362,7 @@ THE SOFTWARE.
 MIT License
 
 Used by:
-  bitflags 2.13.2 (https://github.com/bitflags/bitflags)
+  bitflags 2.13.4 (https://github.com/bitflags/bitflags)
   glob 0.3.4 (https://github.com/rust-lang/glob)
   log 0.4.35 (https://github.com/rust-lang/log)
   num-traits 0.2.19 (https://github.com/rust-num/num-traits)
@@ -3403,7 +3401,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  uuid 1.29.3 (https://github.com/uuid-rs/uuid)
+  uuid 1.30.1 (https://github.com/uuid-rs/uuid)
 
 Copyright (c) 2014 The Rust Project Developers
 Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
@@ -3527,7 +3525,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-  flate2 1.1.11 (https://github.com/rust-lang/flate2-rs)
+  flate2 1.2.0 (https://github.com/rust-lang/flate2-rs)
 
 Copyright (c) 2014-2026 Alex Crichton
 
@@ -3623,7 +3621,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  plist 1.11.0 (https://github.com/ebarnard/rust-plist/)
+  plist 1.11.1 (https://github.com/ebarnard/rust-plist/)
 
 Copyright (c) 2015 Edward Barnard
 
@@ -4336,7 +4334,7 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  reqwest 0.13.5 (https://github.com/seanmonstar/reqwest)
+  reqwest 0.13.6 (https://github.com/seanmonstar/reqwest)
 
 Copyright (c) 2016-2026 Sean McArthur
 
@@ -4635,35 +4633,6 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-
-
-================================================================================
-MIT License
-
-Used by:
-  foreign-types-macros 0.2.4 (https://github.com/sfackler/foreign-types)
-  foreign-types-shared 0.3.1 (https://github.com/sfackler/foreign-types)
-  foreign-types 0.5.0 (https://github.com/sfackler/foreign-types)
-
-Copyright (c) 2017 The foreign-types Developers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 
 ================================================================================
@@ -5479,7 +5448,6 @@ DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  tower-http 0.6.11 (https://github.com/tower-rs/tower-http)
   tower-http 0.7.1 (https://github.com/tower-rs/tower-http)
 
 Copyright (c) 2019-2021 Tower Contributors
@@ -5927,7 +5895,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-  hyper-util 0.1.22 (https://github.com/hyperium/hyper-util)
+  hyper-util 0.1.23 (https://github.com/hyperium/hyper-util)
 
 Copyright (c) 2023-2025 Sean McArthur
 
@@ -6419,7 +6387,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-  field-offset 0.3.7 (https://github.com/Diggsey/rust-field-offset)
+  field-offset 0.3.8 (https://github.com/Diggsey/rust-field-offset)
 
 MIT License
 
@@ -7001,7 +6969,7 @@ SOFTWARE.
 MIT License
 
 Used by:
-  wry 0.58.2 (https://github.com/tauri-apps/wry)
+  wry 0.58.3 (https://github.com/tauri-apps/wry)
 
 MIT License
 
@@ -7418,8 +7386,8 @@ MIT License
 
 Used by:
   educe 0.8.2 (https://github.com/magiclen/educe)
-  enum-ordinalize-derive 4.4.2 (https://github.com/magiclen/enum-ordinalize)
-  enum-ordinalize 4.4.2 (https://github.com/magiclen/enum-ordinalize)
+  enum-ordinalize-derive 4.4.3 (https://github.com/magiclen/enum-ordinalize)
+  enum-ordinalize 4.4.3 (https://github.com/magiclen/enum-ordinalize)
 
 MIT License
 
@@ -7562,7 +7530,9 @@ Used by:
   next_tuple 0.1.0 (https://github.com/leptos-rs/leptos)
   objc2-app-kit 0.3.2 (https://github.com/madsmtm/objc2)
   objc2-core-foundation 0.3.2 (https://github.com/madsmtm/objc2)
+  objc2-core-graphics 0.3.2 (https://github.com/madsmtm/objc2)
   objc2-core-services 0.3.2 (https://github.com/madsmtm/objc2)
+  objc2-core-video 0.3.2 (https://github.com/madsmtm/objc2)
   objc2-encode 4.1.0 (https://github.com/madsmtm/objc2)
   objc2-exception-helper 0.1.1 (https://github.com/madsmtm/objc2)
   objc2-foundation 0.3.2 (https://github.com/madsmtm/objc2)
@@ -7630,7 +7600,7 @@ MIT License
 
 Used by:
   tokio-util 0.7.20 (https://github.com/tokio-rs/tokio)
-  tokio 1.55.0 (https://github.com/tokio-rs/tokio)
+  tokio 1.55.1 (https://github.com/tokio-rs/tokio)
 
 MIT License
 
@@ -7978,10 +7948,10 @@ Used by:
   anyhow 1.0.105 (https://github.com/dtolnay/anyhow)
   async-channel 2.5.0 (https://github.com/smol-rs/async-channel)
   async-lock 3.5.0 (https://github.com/smol-rs/async-lock)
-  async-trait 0.1.92 (https://github.com/dtolnay/async-trait)
+  async-trait 0.1.95 (https://github.com/dtolnay/async-trait)
   atomic-waker 1.1.2 (https://github.com/smol-rs/atomic-waker)
   camino 1.2.6 (https://github.com/camino-rs/camino)
-  cargo-platform 0.3.3 (https://github.com/rust-lang/cargo)
+  cargo-platform 0.3.5 (https://github.com/rust-lang/cargo)
   cargo_metadata 0.23.1 (https://github.com/oli-obk/cargo_metadata)
   concurrent-queue 2.5.0 (https://github.com/smol-rs/concurrent-queue)
   const-hex 1.20.0 (https://github.com/danipopes/const-hex)
@@ -8006,9 +7976,9 @@ Used by:
   pin-project-internal 1.2.0 (https://github.com/taiki-e/pin-project)
   pin-project-lite 0.2.19 (https://github.com/taiki-e/pin-project-lite)
   pin-project 1.2.0 (https://github.com/taiki-e/pin-project)
-  prettyplease 0.3.0 (https://github.com/dtolnay/prettyplease)
+  prettyplease 0.3.2 (https://github.com/dtolnay/prettyplease)
   proc-macro-crate 3.5.0 (https://github.com/bkchr/proc-macro-crate)
-  proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
+  proc-macro2 1.0.113 (https://github.com/dtolnay/proc-macro2)
   quote 1.0.47 (https://github.com/dtolnay/quote)
   rustversion 1.0.23 (https://github.com/dtolnay/rustversion)
   semver 1.0.28 (https://github.com/dtolnay/semver)
@@ -8019,16 +7989,16 @@ Used by:
   serde_core 1.0.230 (https://github.com/serde-rs/serde)
   serde_derive 1.0.230 (https://github.com/serde-rs/serde)
   serde_derive_internals 0.29.1 (https://github.com/serde-rs/serde)
-  serde_json 1.0.157 (https://github.com/serde-rs/json)
+  serde_json 1.0.158 (https://github.com/serde-rs/json)
   serde_norway 0.9.42 (https://github.com/cafkafk/serde-yaml)
   serde_repr 0.1.21 (https://github.com/dtolnay/serde-repr)
   servo_arc 0.5.0 (https://github.com/servo/stylo)
   syn 2.0.119 (https://github.com/dtolnay/syn)
-  syn 3.0.10 (https://github.com/dtolnay/syn)
+  syn 3.0.14 (https://github.com/dtolnay/syn)
   thiserror-impl 1.0.69 (https://github.com/dtolnay/thiserror)
-  thiserror-impl 2.0.21 (https://github.com/dtolnay/thiserror)
+  thiserror-impl 2.0.28 (https://github.com/dtolnay/thiserror)
   thiserror 1.0.69 (https://github.com/dtolnay/thiserror)
-  thiserror 2.0.21 (https://github.com/dtolnay/thiserror)
+  thiserror 2.0.28 (https://github.com/dtolnay/thiserror)
   typed-builder-macro 0.23.2 (https://github.com/idanarye/rust-typed-builder)
   typed-builder 0.23.2 (https://github.com/idanarye/rust-typed-builder)
   typeid 1.0.3 (https://github.com/dtolnay/typeid)
@@ -8125,7 +8095,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 MIT License
 
 Used by:
-  siphasher 1.0.5 (https://github.com/jedisct1/rust-siphash)
+  siphasher 1.0.6 (https://github.com/jedisct1/rust-siphash)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -8476,6 +8446,36 @@ SOFTWARE.
 MIT License
 
 Used by:
+  data-encoding 2.12.0 (https://github.com/ia0/data-encoding)
+
+The MIT License (MIT)
+
+Copyright (c) 2015 Julien Cretin
+Copyright (c) 2017 Google Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+================================================================================
+MIT License
+
+Used by:
   security-framework-sys 2.17.0 (https://github.com/kornelski/rust-security-framework)
   security-framework 3.7.0 (https://github.com/kornelski/rust-security-framework)
 
@@ -8499,36 +8499,6 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-
-================================================================================
-MIT License
-
-Used by:
-  data-encoding 2.11.1 (https://github.com/ia0/data-encoding)
-
-The MIT License (MIT)
-
-Copyright (c) 2015-2020 Julien Cretin
-Copyright (c) 2017-2020 Google Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 
 ================================================================================
@@ -8559,37 +8529,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-================================================================================
-MIT License
-
-Used by:
-  quick-xml 0.42.0 (https://github.com/tafia/quick-xml)
-
-The MIT License (MIT)
-
-Copyright (c) 2016 Johann Tuffe
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
 
 
 ================================================================================
@@ -8976,6 +8915,37 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+================================================================================
+MIT License
+
+Used by:
+  quick-xml 0.43.0 (https://github.com/tafia/quick-xml)
+
+The MIT License (MIT)
+
+Copyright (c) 2016 Johann Tuffe
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
 
 ================================================================================
 MIT License
