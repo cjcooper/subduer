@@ -79,7 +79,7 @@ A desktop app for browsing and controlling Kubernetes clusters: macOS first, and
 | Tools | `cargo install --locked trunk@0.22.3 tauri-cli@2.13.1` |
 | Icon tools (optional) | `rsvg-convert` (Homebrew `librsvg`) |
 
-Versions in use: Rust 1.99, tauri 2.12, leptos 0.8, kube 4.2, k8s-openapi 0.28 with the `latest` feature (v1.36). Run `cargo info <crate>@<major>` to see newer releases.
+Versions in use: Rust 1.99, tauri 2.13, leptos 0.8, kube 5.3, k8s-openapi 0.29 with the `latest` feature (v1.37). Run `cargo info <crate>@<major>` to see newer releases.
 
 ## 3. Daily commands
 
