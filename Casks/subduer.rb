@@ -1,6 +1,6 @@
 cask "subduer" do
-  version "0.1.18"
-  sha256 "e30a57882de1ac1aaf5a22a28b514a6f11e0f834dceddad2145547fb7a4ad415"
+  version "0.1.19"
+  sha256 "7513200e5f690bb43accd3191b43db54bf3bbb0d65d05d00177ee70e970701e6"
 
   url "https://github.com/cjcooper/subduer/releases/download/v#{version}/Subduer_#{version}_aarch64.dmg"
   name "Subduer"
